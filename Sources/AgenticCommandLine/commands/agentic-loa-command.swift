@@ -4,6 +4,7 @@ import AgenticInterfaces
 import AgenticRuntime
 import Arguments
 import Foundation
+import Primitives
 import Readers
 import Terminal
 
