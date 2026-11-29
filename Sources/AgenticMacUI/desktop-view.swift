@@ -205,9 +205,15 @@ public struct DesktopView: View {
     ) -> some View {
         let console = conversation.presentation.hostConsole
         ForEach(console.interruptions, id: \.id) { interruption in
-            VStack(alignment: .leading, spacing: 8) {
-                Text(interruption.title).font(.headline)
-                Text(interruption.summary).textSelection(.enabled)
+            // The review card is AgenticPresentation's, the same one the
+            // terminal review lists; the documents keep the app's rich view.
+            SurfaceCardView(
+                console.reviewCard(for: interruption),
+                onAction: { identifier in
+                    guard let action = interruption.action(for: identifier) else { return }
+                    Task { await model.resolve(interruption, action: action) }
+                }
+            ) {
                 ForEach(console.reviewDocuments(for: interruption), id: \.id) { document in
                     DisclosureGroup(document.title) {
                         ScrollView {
@@ -216,15 +222,8 @@ public struct DesktopView: View {
                         .frame(maxHeight: 320)
                     }
                 }
-                HStack {
-                    ForEach(interruption.offeredActions, id: \.self) { action in
-                        Button(action.title) {
-                            Task { await model.resolve(interruption, action: action) }
-                        }
-                    }
-                }
-                .disabled(conversation.running)
             }
+            .disabled(conversation.running)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.regularMaterial)

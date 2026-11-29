@@ -1,5 +1,5 @@
 {
-  "originHash" : "036ea949c9a6cd032753e6f3a060294464362b0e7e8481b5ff214c1dc17b3bc4",
+  "originHash" : "9f0285f0d79de2944554dff064c87e50c02f02b755cd2c7ef4ad6e1f9952278c",
   "pins" : [
     {
       "identity" : "agentic",
@@ -7,7 +7,7 @@
       "location" : "https://github.com/swift-agentic/Agentic.git",
       "state" : {
         "branch" : "master",
-        "revision" : "55d0e894ae117856393be12ff23555a23fc6efd0"
+        "revision" : "bdee6b3ee3763f9f36b013b2b775922076a1c1fd"
       }
     },
     {
@@ -16,7 +16,7 @@
       "location" : "https://github.com/swift-agentic/AgenticInterfaces.git",
       "state" : {
         "branch" : "master",
-        "revision" : "bd018f7506302ecb6b5334bde1ea515322137450"
+        "revision" : "418a337e963bb1bdd48b100ffd96e6c2dc776912"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-agentic/AgenticRuntime.git",
       "state" : {
         "branch" : "master",
-        "revision" : "a0b1ee51b607e4997c6b7a4d9e853d69e8753e34"
+        "revision" : "c169e857e37c8f7d4792cd651769e2c47a0c4eef"
       }
     },
     {
@@ -97,7 +97,7 @@
       "location" : "https://github.com/swift-dsl/DSL.git",
       "state" : {
         "branch" : "master",
-        "revision" : "a6620d4e06b267e6c51d0668e6d20a3cf5b9f4d4"
+        "revision" : "4d5aee923560685b5650527181182f8d079683b9"
       }
     },
     {
@@ -206,6 +206,15 @@
       "state" : {
         "branch" : "master",
         "revision" : "142a5a82cf7590a56046e35dc08b2bba7e57b14b"
+      }
+    },
+    {
+      "identity" : "loa",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/loa-lang/loa.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "ef07a0d75fca8a22fe23f6f09f03527d828714a7"
       }
     },
     {
@@ -403,7 +412,7 @@
       "location" : "https://github.com/swift-lco/Surface.git",
       "state" : {
         "branch" : "master",
-        "revision" : "96d20b5e24ad57a2e9d48bb6cab78ef77591587f"
+        "revision" : "fc72594a9c9ce2b37fdc8757cde9cbbc43cf8690"
       }
     },
     {
@@ -430,7 +439,7 @@
       "location" : "https://github.com/swift-nvim/SwimInterpreter.git",
       "state" : {
         "branch" : "master",
-        "revision" : "7ea8da2ec52ff7d1fb736942172fa04a47278cd5"
+        "revision" : "925caa0c026836e7cce39b0195d8fdd14cdac9c7"
       }
     },
     {
@@ -466,7 +475,7 @@
       "location" : "https://github.com/swift-lco/Terminal.git",
       "state" : {
         "branch" : "master",
-        "revision" : "04e391ce1bbd577ef961a2ddaa0343b6b921dc84"
+        "revision" : "5d85cbb5a094505f084732b9b5cf982f81401422"
       }
     },
     {
