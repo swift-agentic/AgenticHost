@@ -56,7 +56,15 @@ import Surface
     private var pickerList = TerminalTreeList<AgenticWorkEntry>(matcher: { AgenticTreeListMatcher.ranked($0, $1) })
     private var listNavigator = AgenticListNavigator()
     private var commandLine = TerminalCommandLine()
-    private var quitConfirms = false
+    /// The quit prompt, on the Surface confirmation engine: quitting is
+    /// destructive, so it always starts on Cancel.
+    private var quit = SurfaceConfirmation.State(AgenticWorkConsole.quitConfirmation)
+    private var quitBindings = SurfaceBinding.Table.standard
+    private static let quitConfirmation = SurfaceConfirmation(
+        confirmLabel: "Quit",
+        cancelLabel: "Cancel",
+        isDestructive: true
+    )
     /// Written changes awaiting review, counted when quit was requested.
     private var unreviewedAtExit = 0
     private var viewBeforeExit: View?
@@ -228,7 +236,7 @@ import Surface
     @discardableResult
     public func requestExit() async -> Bool {
         viewBeforeExit = view
-        quitConfirms = false
+        quit = SurfaceConfirmation.State(AgenticWorkConsole.quitConfirmation)
         var unreviewed = 0
         for item in conversations {
             unreviewed += await unreviewedChanges(in: item.session)
@@ -463,7 +471,7 @@ import Surface
                 in: root,
                 activeOperations: conversations.filter { $0.lastWorkState?.isRunning == true }.count,
                 unreviewedChanges: unreviewedAtExit,
-                confirms: quitConfirms
+                confirms: quit.confirms
             )
         case .conversation(let id):
             guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
@@ -497,19 +505,31 @@ import Surface
         let pressed = key(input)
 
         if case .exitConfirmation = view {
-            switch pressed {
-            case .escape, .control("C"), .char("n"):
-                cancelExit()
-            case .left, .right, .up, .down, .tab,
-                 .char("h"), .char("j"), .char("k"), .char("l"):
-                quitConfirms.toggle()
-            case .char("y"):
-                return true
-            case .enter:
-                if quitConfirms { return true }
-                cancelExit()
-            default:
-                break
+            guard case .intents(let intents) = quitBindings.interpret(input, in: .confirmation, at: 0) else {
+                return false
+            }
+            for intent in intents {
+                let answer: Bool?
+                switch intent {
+                case .answer(.confirmation(let value)):
+                    answer = value
+                default:
+                    switch quit.apply(intent) {
+                    case .propose(.confirmation(let value))?:
+                        answer = value
+                    case .cancel?:
+                        answer = false
+                    default:
+                        answer = nil
+                    }
+                }
+                if answer == true {
+                    return true
+                }
+                if answer == false {
+                    cancelExit()
+                    return false
+                }
             }
             return false
         }
