@@ -323,6 +323,8 @@ let package = Package(
                 "AgenticConversation",
                 .product(name: "AgenticPresentation", package: "AgenticInterfaces"),
                 .product(name: "DifferenceSwiftUI", package: "Difference"),
+                .product(name: "Surface", package: "Surface"),
+                .product(name: "SurfaceSwiftUI", package: "Surface"),
                 .product(name: "Agentic", package: "Agentic"),
                 .product(name: "AgenticRuntime", package: "AgenticRuntime"),
                 .product(name: "AgenticConfiguration", package: "Agentic"),

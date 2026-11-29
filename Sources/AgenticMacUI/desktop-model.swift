@@ -4,6 +4,7 @@ import AgenticHost
 import AgenticPresentation
 import AgenticRuntime
 import Foundation
+import Surface
 import SwiftUI
 
 /// One open conversation: the engine's session and work, and the latest
@@ -42,7 +43,9 @@ final class DesktopModel: ObservableObject {
     @Published private(set) var agents: [AgentHost.Capabilities.CatalogEntry] = []
     @Published var showingAgentPicker = false
     @Published var prompt = ""
-    @Published var answer = ""
+    /// Answers in progress, by interaction: the question's state as the
+    /// Surface engine keeps it, so a half-filled form survives redraws.
+    @Published var questions: [String: SurfaceQuestion.State] = [:]
     @Published var coordinatedReview: AgentHost.CoordinatedMutationReview?
     /// Application status: startup, and failures no session reported.
     @Published private(set) var status = "Starting…"
@@ -251,7 +254,7 @@ final class DesktopModel: ObservableObject {
                     reply: reply
                 )
             )
-            answer = ""
+            questions[pending.interactionID] = nil
         } catch {
             await conversation.session.setActivity("Cannot answer now: \(error.localizedDescription)")
         }

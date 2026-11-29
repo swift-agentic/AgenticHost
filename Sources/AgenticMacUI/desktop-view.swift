@@ -1,6 +1,8 @@
 import Agentic
 import AgenticHost
 import AgenticPresentation
+import Surface
+import SurfaceSwiftUI
 import SwiftUI
 
 @MainActor
@@ -240,24 +242,33 @@ public struct DesktopView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(pending.request.prompt).font(.headline)
-            switch pending.request.input {
-            case .text:
-                TextField("Answer", text: $model.answer)
-                Button("Continue") {
-                    Task { await model.reply(.answer(.text(model.answer))) }
-                }
-            case .confirmation:
-                HStack {
-                    Button("No") { Task { await model.reply(.answer(.confirmation(false))) } }
-                    Button("Yes") { Task { await model.reply(.answer(.confirmation(true))) } }
-                }
-            default:
-                Text("This question needs a control the app does not have yet; answer it in the terminal or skip it.")
-                    .foregroundStyle(.secondary)
+            if let reason = pending.request.reason, !reason.isEmpty {
+                Text(reason).foregroundStyle(.secondary)
             }
-            Button("Skip") {
-                Task { await model.reply(.skip) }
-            }
+            // Every question kind, answered through the Surface engine: the
+            // same validation as the terminal, previews beside the options.
+            SurfaceQuestionView(
+                state: Binding(
+                    get: {
+                        model.questions[pending.interactionID]
+                            ?? SurfaceQuestion.State(
+                                pending.request.input,
+                                requirement: pending.request.requirement
+                            )
+                    },
+                    set: { model.questions[pending.interactionID] = $0 }
+                ),
+                onEvent: { event in
+                    switch event {
+                    case .answered(let answer):
+                        Task { await model.reply(.answer(answer)) }
+                    case .skipped:
+                        Task { await model.reply(.skip) }
+                    default:
+                        break
+                    }
+                }
+            )
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

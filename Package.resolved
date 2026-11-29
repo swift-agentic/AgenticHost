@@ -1,5 +1,5 @@
 {
-  "originHash" : "eef2a3a90bd5f8f0ee4eb08c59c57d3eac5595db738cde4a9bbe15e434c47837",
+  "originHash" : "036ea949c9a6cd032753e6f3a060294464362b0e7e8481b5ff214c1dc17b3bc4",
   "pins" : [
     {
       "identity" : "agentic",
@@ -403,7 +403,7 @@
       "location" : "https://github.com/swift-lco/Surface.git",
       "state" : {
         "branch" : "master",
-        "revision" : "a2f5f64242427be7e7478b5b5162dc91cebb6866"
+        "revision" : "96d20b5e24ad57a2e9d48bb6cab78ef77591587f"
       }
     },
     {
