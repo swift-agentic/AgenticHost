@@ -1191,7 +1191,7 @@ enum AgenticRuntimeConversationFlowTesting {
         let conversationSnapshot = await conversation.snapshot
         let attachment = conversationSnapshot.messages.last?
             .attachments.first
-        let programPresentation: AgenticConversationProgramExecutionPresentation?
+        let programPresentation: AgenticConversationProgramExecution?
 
         if case .program(let presentation)? = attachment {
             programPresentation = presentation
@@ -1446,11 +1446,11 @@ enum AgenticRuntimeConversationFlowTesting {
         let retainedOutput = await conversation.output(
             for: result.sessionID
         )
-        let run: AgenticHostConsoleRunPresentation = try Expect.notNil(
+        let run: AgenticHostConsole.Run = try Expect.notNil(
             conversationSnapshot.hostConsole.runs.first,
             "attached host run"
         )
-        let assistant: AgenticConversationMessagePresentation = try Expect.notNil(
+        let assistant: AgenticConversationMessage = try Expect.notNil(
             conversationSnapshot.messages.last,
             "assistant message"
         )
@@ -1559,7 +1559,7 @@ enum AgenticRuntimeConversationFlowTesting {
         try Expect.equal(
             assistant.attachments,
             [
-                AgenticConversationAttachmentPresentation.run(
+                AgenticConversationAttachment.run(
                     runID: result.sessionID
                 ),
             ],
@@ -1567,7 +1567,7 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             run.state,
-            AgenticHostConsoleRunState.completed,
+            AgenticHostConsole.Run.State.completed,
             "attached run state"
         )
         try Expect.equal(
@@ -1584,7 +1584,7 @@ enum AgenticRuntimeConversationFlowTesting {
         try Expect.equal(
             run.steps.last?.state,
             Optional(
-                AgenticHostConsoleStepState.completed
+                AgenticHostConsole.Step.State.completed
             ),
             "attached tool outcome"
         )
@@ -1760,12 +1760,12 @@ enum AgenticRuntimeConversationFlowTesting {
         )
 
         let bufferedAssistant:
-            AgenticConversationMessagePresentation = try Expect.notNil(
+            AgenticConversationMessage = try Expect.notNil(
                 snapshotAfterBuffered.messages.last,
                 "buffered assistant presentation"
             )
         let bufferedRun:
-            AgenticHostConsoleRunPresentation = try Expect.notNil(
+            AgenticHostConsole.Run = try Expect.notNil(
                 snapshotAfterBuffered.hostConsole.runs.first(where: { run in
                     run.id == bufferedResult.sessionID
                 }),
@@ -1774,7 +1774,7 @@ enum AgenticRuntimeConversationFlowTesting {
 
         try Expect.equal(
             bufferedAssistant.attachments,
-            [AgenticConversationAttachmentPresentation.run(runID: bufferedResult.sessionID)],
+            [AgenticConversationAttachment.run(runID: bufferedResult.sessionID)],
             "model-only run retains an inspection attachment for recorded provenance"
         )
         try Expect.equal(
@@ -1940,7 +1940,7 @@ enum AgenticRuntimeConversationFlowTesting {
             )
         )
         let suspendedSnapshot = await conversation.snapshot
-        let interruption: AgenticHostConsoleInterruptionPresentation = try Expect.notNil(
+        let interruption: AgenticHostConsole.Interruption = try Expect.notNil(
             suspendedSnapshot.hostConsole.interruptions.first(
                 where: { interruption in
                     interruption.runID == initial.sessionID
@@ -1967,7 +1967,7 @@ enum AgenticRuntimeConversationFlowTesting {
         try Expect.equal(
             interruption.actions,
             [
-                AgenticHostConsoleAction.approve,
+                AgenticHostConsole.Action.approve,
                 .deny,
                 .skip,
             ],
@@ -1985,7 +1985,7 @@ enum AgenticRuntimeConversationFlowTesting {
             "conversation approval exposes staged tool details"
         )
 
-        let diffDocument: AgenticHostConsoleDocumentPresentation = try Expect.notNil(
+        let diffDocument: AgenticHostConsole.Document = try Expect.notNil(
             suspendedSnapshot.hostConsole.documents.first(
                 where: { document in
                     document.runID == initial.sessionID
@@ -2024,7 +2024,7 @@ enum AgenticRuntimeConversationFlowTesting {
             action: .approve
         )
         let completedSnapshot = await conversation.snapshot
-        let completedRun: AgenticHostConsoleRunPresentation = try Expect.notNil(
+        let completedRun: AgenticHostConsole.Run = try Expect.notNil(
             completedSnapshot.hostConsole.runs.first(
                 where: { run in
                     run.id == resumed.sessionID
@@ -2045,7 +2045,7 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             completedRun.state,
-            AgenticHostConsoleRunState.completed,
+            AgenticHostConsole.Run.State.completed,
             "approved conversation run projects completed state"
         )
         try Expect.equal(
@@ -2089,7 +2089,7 @@ enum AgenticRuntimeConversationFlowTesting {
     private static func proveEmbeddedWorkspaceAccessResolution(
         workspaceRoot: URL,
         suffix: String,
-        action: AgenticHostConsoleAction,
+        action: AgenticHostConsole.Action,
         finalText: String
     ) async throws {
         let externalRoot = workspaceRoot
@@ -2204,25 +2204,25 @@ enum AgenticRuntimeConversationFlowTesting {
             initial.interactionRequest,
             "conversation workspace-access interaction request"
         )
-        let interruptionMatch: AgenticHostConsoleInterruptionPresentation? =
+        let interruptionMatch: AgenticHostConsole.Interruption? =
             suspendedSnapshot.hostConsole.interruptions.first { interruption in
                 interruption.runID == initial.sessionID
                     && interruption.kind ==
-                        AgenticHostConsoleInterruptionKind.workspace_access
+                        AgenticHostConsole.Interruption.Kind.workspace_access
             }
-        let interruption: AgenticHostConsoleInterruptionPresentation =
+        let interruption: AgenticHostConsole.Interruption =
             try Expect.notNil(
                 interruptionMatch,
                 "conversation workspace-access interruption"
             )
-        let detailsMatch: AgenticHostConsoleDocumentPresentation? =
+        let detailsMatch: AgenticHostConsole.Document? =
             suspendedSnapshot.hostConsole.documents.first { document in
                 document.runID == initial.sessionID
                     && document.stepID == call.id
                     && document.kind ==
-                        AgenticHostConsoleDocumentKind.details
+                        AgenticHostConsole.Document.Kind.details
             }
-        let details: AgenticHostConsoleDocumentPresentation =
+        let details: AgenticHostConsole.Document =
             try Expect.notNil(
                 detailsMatch,
                 "conversation workspace-access details"
@@ -2246,7 +2246,7 @@ enum AgenticRuntimeConversationFlowTesting {
         try Expect.equal(
             interruption.actions,
             [
-                AgenticHostConsoleAction.grant_for_turn,
+                AgenticHostConsole.Action.grant_for_turn,
                 .grant_for_session,
                 .deny,
             ],
@@ -2270,7 +2270,7 @@ enum AgenticRuntimeConversationFlowTesting {
             action: action
         )
         let completedSnapshot = await conversation.snapshot
-        let completedRun: AgenticHostConsoleRunPresentation = try Expect.notNil(
+        let completedRun: AgenticHostConsole.Run = try Expect.notNil(
             completedSnapshot.hostConsole.runs.first(
                 where: { run in
                     run.id == resumed.sessionID
@@ -2286,7 +2286,7 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             completedRun.state,
-            AgenticHostConsoleRunState.completed,
+            AgenticHostConsole.Run.State.completed,
             "resolved conversation workspace-access run projects completed state"
         )
         try Expect.equal(
@@ -2362,7 +2362,7 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             projection.run.state,
-            AgenticHostConsoleRunState.completed,
+            AgenticHostConsole.Run.State.completed,
             "completed result projects a completed host run despite historical tool error"
         )
         try Expect.equal(
@@ -2765,11 +2765,11 @@ enum AgenticRuntimeConversationFlowTesting {
         let retainedOutput = await conversation.output(
             for: result.sessionID
         )
-        let run: AgenticHostConsoleRunPresentation = try Expect.notNil(
+        let run: AgenticHostConsole.Run = try Expect.notNil(
             conversationSnapshot.hostConsole.runs.first,
             "failed conversation retains attached host run"
         )
-        let assistant: AgenticConversationMessagePresentation = try Expect.notNil(
+        let assistant: AgenticConversationMessage = try Expect.notNil(
             conversationSnapshot.messages.last,
             "failed conversation retains assistant presentation"
         )
@@ -2812,7 +2812,7 @@ enum AgenticRuntimeConversationFlowTesting {
         try Expect.equal(
             assistant.attachments,
             [
-                AgenticConversationAttachmentPresentation.run(
+                AgenticConversationAttachment.run(
                     runID: result.sessionID
                 ),
             ],
@@ -2820,7 +2820,7 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             run.state,
-            AgenticHostConsoleRunState.paused,
+            AgenticHostConsole.Run.State.paused,
             "run-limit suspension projects paused run state"
         )
         try Expect.equal(
@@ -2891,7 +2891,7 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             continuedSnapshot.hostConsole.runs.first?.state,
-            Optional(AgenticHostConsoleRunState.completed),
+            Optional(AgenticHostConsole.Run.State.completed),
             "continued run returns to completed console state"
         )
         try Expect.equal(
@@ -3026,13 +3026,13 @@ enum AgenticRuntimeConversationFlowTesting {
         )
         try Expect.equal(
             invocationFailureRun.state,
-            AgenticHostConsoleRunState.failed,
+            AgenticHostConsole.Run.State.failed,
             "conversation model invocation failure projects failed run"
         )
         try Expect.equal(
             invocationFailureAssistant.attachments,
             [
-                AgenticConversationAttachmentPresentation.run(
+                AgenticConversationAttachment.run(
                     runID: invocationFailureResult.sessionID
                 ),
             ],
@@ -3155,7 +3155,7 @@ enum AgenticRuntimeConversationFlowTesting {
 
         try Expect.equal(
             liveProjection.run.state,
-            AgenticHostConsoleRunState.active,
+            AgenticHostConsole.Run.State.active,
             "live projection remains active while receiving model response"
         )
         try Expect.equal(

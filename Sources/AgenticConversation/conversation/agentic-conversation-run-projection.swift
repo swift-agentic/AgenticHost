@@ -8,9 +8,9 @@ import Foundation
 import Primitives
 
 public struct AgenticConversationRunProjection {
-    public var run: AgenticHostConsoleRunPresentation
-    public var documents: [AgenticHostConsoleDocumentPresentation]
-    public var interruptions: [AgenticHostConsoleInterruptionPresentation]
+    public var run: AgenticHostConsole.Run
+    public var documents: [AgenticHostConsole.Document]
+    public var interruptions: [AgenticHostConsole.Interruption]
 
     public static func project(
         _ state: AgentRunStateSnapshot,
@@ -65,8 +65,8 @@ public struct AgenticConversationRunProjection {
             }
         )
 
-        var documents: [AgenticHostConsoleDocumentPresentation] = []
-        var steps: [AgenticHostConsoleStepPresentation]
+        var documents: [AgenticHostConsole.Document] = []
+        var steps: [AgenticHostConsole.Step]
         // Calls made through `capabilities_tool_call` are recorded, and shown, as
         // the capability's own; this marks them.
         let dispatched = result.state.messages.dispatchedCallIDs
@@ -87,7 +87,7 @@ public struct AgenticConversationRunProjection {
                 let via = dispatched.contains(callID)
                     ? Capabilities.Tools.Call.identifier.rawValue
                     : nil
-                var fields: [AgenticHostConsoleField] = [
+                var fields: [AgenticHostConsole.Field] = [
                     .init("outcome", state.rawValue),
                     .init("disposition", record.disposition.rawValue),
                 ]
@@ -145,7 +145,7 @@ public struct AgenticConversationRunProjection {
                 // Every presentation is inspectable with its call, whether or
                 // not it is also attached to the answer.
                 if let presentation = record.presentation {
-                    let view = AgenticConversationStructuredPresentation(
+                    let view = AgenticConversationStructured(
                         id: "\(result.sessionID)-\(callID)-view",
                         sourceCallID: callID,
                         iteration: nil,
@@ -210,7 +210,7 @@ public struct AgenticConversationRunProjection {
                     fields: [
                         .init(
                             "outcome",
-                            AgenticHostConsoleStepState
+                            AgenticHostConsole.Step.State
                                 .failed
                                 .rawValue
                         ),
@@ -275,7 +275,7 @@ public struct AgenticConversationRunProjection {
                 let trace = try result.execution_trace()
                 func trace_node(
                     _ node: Primitives.Tree<AgentExecutionTraceNode>.Node
-                ) -> AgenticHostConsoleTraceNode {
+                ) -> AgenticHostConsole.Trace.Node {
                     .init(
                         id: node.value.id,
                         title: node.value.title,
@@ -391,8 +391,8 @@ public struct AgenticConversationRunProjection {
     private static func runLimitInterruption(
         for result: AgentExecutor.Result
     ) -> (
-        step: AgenticHostConsoleStepPresentation,
-        interruption: AgenticHostConsoleInterruptionPresentation
+        step: AgenticHostConsole.Step,
+        interruption: AgenticHostConsole.Interruption
     )? {
         guard let interaction = result.interactionRequest,
               interaction.kind == .run_limit,
@@ -478,8 +478,8 @@ public struct AgenticConversationRunProjection {
     private static func workspaceAccessInterruption(
         for result: AgentExecutor.Result
     ) -> (
-        interruption: AgenticHostConsoleInterruptionPresentation,
-        details: AgenticHostConsoleDocumentPresentation
+        interruption: AgenticHostConsole.Interruption,
+        details: AgenticHostConsole.Document
     )? {
         guard let interaction = result.interactionRequest,
               interaction.kind == .workspace_access,
@@ -533,7 +533,7 @@ public struct AgenticConversationRunProjection {
     private static func approvalInterruptions(
         sessionID: String,
         pendingApproval: PendingApproval?
-    ) -> [AgenticHostConsoleInterruptionPresentation] {
+    ) -> [AgenticHostConsole.Interruption] {
         guard let pendingApproval else {
             return []
         }
@@ -565,9 +565,9 @@ public struct AgenticConversationRunProjection {
     private static func approvalDocuments(
         sessionID: String,
         pendingApproval: PendingApproval?,
-        existing: [AgenticHostConsoleDocumentPresentation],
+        existing: [AgenticHostConsole.Document],
         rendering: any AgenticConversationTextRendering
-    ) -> [AgenticHostConsoleDocumentPresentation] {
+    ) -> [AgenticHostConsole.Document] {
         guard let pendingApproval else {
             return []
         }
@@ -579,7 +579,7 @@ public struct AgenticConversationRunProjection {
                 .map(\.kind)
         )
         let preview = pendingApproval.preflight.preview
-        var documents: [AgenticHostConsoleDocumentPresentation] = []
+        var documents: [AgenticHostConsole.Document] = []
 
         if !present.contains(.details) {
             documents.append(
@@ -619,8 +619,8 @@ public struct AgenticConversationRunProjection {
     private static func legacySteps(
         for result: AgentExecutor.Result,
         eventsByCallID: [String: [Run.Event.State]],
-        documents: inout [AgenticHostConsoleDocumentPresentation]
-    ) -> [AgenticHostConsoleStepPresentation] {
+        documents: inout [AgenticHostConsole.Document]
+    ) -> [AgenticHostConsole.Step] {
         var order: [String] = []
 
         for event in result.events {
@@ -1040,7 +1040,7 @@ public struct AgenticConversationRunProjection {
 
     private static func runState(
         for phase: AgentExecutor.Phase
-    ) -> AgenticHostConsoleRunState {
+    ) -> AgenticHostConsole.Run.State {
         switch phase {
         case .ready_for_model,
              .receiving_model_response,
@@ -1066,7 +1066,7 @@ public struct AgenticConversationRunProjection {
 
     private static func runState(
         for result: AgentExecutor.Result
-    ) -> AgenticHostConsoleRunState {
+    ) -> AgenticHostConsole.Run.State {
         runState(
             for: result.phase
         )
@@ -1074,7 +1074,7 @@ public struct AgenticConversationRunProjection {
 
     private static func stepState(
         for record: AgentToolUseRecord
-    ) -> AgenticHostConsoleStepState {
+    ) -> AgenticHostConsole.Step.State {
         switch record.disposition {
         case .pending:
             return .pending
@@ -1107,7 +1107,7 @@ public struct AgenticConversationRunProjection {
 
     private static func stepState(
         for events: [Run.Event.State]
-    ) -> AgenticHostConsoleStepState {
+    ) -> AgenticHostConsole.Step.State {
         if events.contains(where: {
             $0.kind == .tool_error
         }) {

@@ -23,7 +23,7 @@ package struct HostActivity:
     )
 
     package static func action(
-        _ action: AgenticHostConsoleAction,
+        _ action: AgenticHostConsole.Action,
         runID: String,
         stepID: String
     ) -> HostActivity {
@@ -80,6 +80,12 @@ package struct HostActivity:
 
         case .roll_back:
             label = "rolling back written changes"
+
+        case .inspect_details:
+            label = "inspecting details"
+
+        case .show_diff:
+            label = "showing diff"
         }
 
         return HostActivity(
@@ -109,8 +115,8 @@ package struct HostActivity:
     }
 
     package func project(
-        _ source: AgenticHostConsoleSnapshot
-    ) -> AgenticHostConsoleSnapshot {
+        _ source: AgenticHostConsole.Snapshot
+    ) -> AgenticHostConsole.Snapshot {
         guard let runID else {
             return source
         }
@@ -148,7 +154,7 @@ public actor HostWork {
     private var activity: HostActivity?
     private var completion: String?
     private var pausePendingRunIDs: Set<String> = []
-    private var statuses: [AgenticHostConsoleStatusPresentation] = []
+    private var statuses: [AgenticHostConsole.Status] = []
     private var nextStatusID = 1
 
     public init() {
@@ -198,8 +204,8 @@ public actor HostWork {
     }
 
     public func project(
-        _ source: AgenticHostConsoleSnapshot
-    ) -> AgenticHostConsoleSnapshot {
+        _ source: AgenticHostConsole.Snapshot
+    ) -> AgenticHostConsole.Snapshot {
         var snapshot = activity?.project(
             source
         ) ?? source
@@ -242,11 +248,11 @@ public actor HostWork {
         runID: String? = nil,
         stepID: String? = nil
     ) -> String {
-        let status = AgenticHostConsoleStatusPresentation(
+        let status = AgenticHostConsole.Status(
             id: "host-status-\(nextStatusID)",
             runID: runID,
             stepID: stepID,
-            kind: .error,
+            tone: .failure,
             title: title,
             summary: summary,
             body: body

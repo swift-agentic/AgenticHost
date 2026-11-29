@@ -1,7 +1,7 @@
 import AgenticPresentation
 import AgenticRuntime
 
-public extension AgenticRunPresentation {
+public extension AgenticRun {
     init(
         _ result: AgentExecutor.Result
     ) {
@@ -63,7 +63,7 @@ public extension AgenticRunPresenter {
         _ result: AgentExecutor.Result
     ) async throws {
         try await present(
-            AgenticRunPresentation(
+            AgenticRun(
                 result
             )
         )

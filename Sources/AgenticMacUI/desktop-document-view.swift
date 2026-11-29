@@ -7,7 +7,7 @@ import SwiftUI
 /// diffs natively, commands as their line; anything else as its text.
 @MainActor
 struct DesktopDocumentView: View {
-    let document: AgenticHostConsoleDocumentPresentation
+    let document: AgenticHostConsole.Document
 
     var body: some View {
         if let sections = document.previewBody, !sections.isEmpty {

@@ -1,6 +1,7 @@
 import Agentic
 import AgenticCommandLine
 import AgenticInterfaces
+import AgenticPresentation
 
 @_spi(Testing) public struct HostRunCopy: Sendable, Hashable {
     package let title: String
@@ -28,7 +29,7 @@ import AgenticInterfaces
 
 @_spi(Testing) public enum HostRunCopyMaterializer {
     public static func materialize(
-        _ event: AgenticHostConsoleWorkflowEvent,
+        _ event: AgenticHostConsole.Workflow.Event,
         inputs: HostRunArtifacts,
         runs: [ToolPlan.Run]
     ) async throws -> HostRunCopy? {

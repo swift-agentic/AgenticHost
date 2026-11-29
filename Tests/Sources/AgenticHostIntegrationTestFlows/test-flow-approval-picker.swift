@@ -19,7 +19,7 @@ struct TestFlowApprovalPicker: Sendable {
 
     func pick(
         _ prompt: AgenticApprovalPrompt
-    ) async throws -> AgenticApprovalChoice {
+    ) async throws -> AgenticHostConsole.Action {
         try await presenter?.present(
             .approvalRequested(
                 prompt
@@ -61,7 +61,7 @@ struct TestFlowApprovalPicker: Sendable {
 private extension TestFlowApprovalPicker {
     func pickChoice(
         _ prompt: AgenticApprovalPrompt
-    ) async throws -> AgenticApprovalChoice {
+    ) async throws -> AgenticHostConsole.Action {
         let choice: TestFlowChoice
 
         do {
@@ -70,7 +70,7 @@ private extension TestFlowApprovalPicker {
                     key: "approval-choice",
                     title: "\(prompt.title): \(prompt.toolName)",
                     summary: prompt.preflight.summary,
-                    choices: AgenticApprovalChoice.allCases.map { choice in
+                    choices: AgenticHostConsole.Action.approval.map { choice in
                         TestFlowChoice(
                             id: choice.title,
                             title: choice.title,
@@ -88,20 +88,18 @@ private extension TestFlowApprovalPicker {
             throw error
         }
 
-        if let approvalChoice = AgenticApprovalChoice.allCases.first(where: { $0.title == choice.id }) {
+        if let approvalChoice = AgenticHostConsole.Action.approval.first(where: { $0.title == choice.id }) {
             return approvalChoice
         }
 
-        if let approvalChoice = AgenticApprovalChoice(
-            rawValue: choice.id
-        ) {
+        if let approvalChoice = AgenticHostConsole.Action.approval.first(where: { $0.id == choice.id }) {
             return approvalChoice
         }
 
         throw TestFlowInteractionError.unknown_choice(
             key: "approval-choice",
             value: choice.id,
-            available: AgenticApprovalChoice.allCases.map(\.title)
+            available: AgenticHostConsole.Action.approval.map(\.title)
         )
     }
 

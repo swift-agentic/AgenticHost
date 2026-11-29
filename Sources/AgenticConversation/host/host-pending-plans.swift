@@ -25,7 +25,7 @@ public actor HostPendingPlans {
     private var plansByRunID: [String: ToolPlan] = [:]
     private var runOrder: [String] = []
     private var documentsByRunID:
-        [String: [AgenticHostConsoleDocumentPresentation]] = [:]
+        [String: [AgenticHostConsole.Document]] = [:]
 
     public init() {}
 
@@ -66,7 +66,7 @@ public actor HostPendingPlans {
     }
 
     package func store(
-        _ document: AgenticHostConsoleDocumentPresentation
+        _ document: AgenticHostConsole.Document
     ) {
         guard plansByRunID[document.runID] != nil else {
             return
@@ -90,7 +90,7 @@ public actor HostPendingPlans {
         documentsByRunID[document.runID] = documents
     }
 
-    package func documents() -> [AgenticHostConsoleDocumentPresentation] {
+    package func documents() -> [AgenticHostConsole.Document] {
         runOrder.flatMap { runID in
             documentsByRunID[runID] ?? []
         }
@@ -125,7 +125,7 @@ public actor HostPendingPlans {
         )
     }
 
-    package func presentations() -> [AgenticHostConsoleRunPresentation] {
+    package func presentations() -> [AgenticHostConsole.Run] {
         runOrder.compactMap { runID in
             guard let plan = plansByRunID[runID] else {
                 return nil
@@ -223,8 +223,8 @@ private extension HostPendingPlans {
     static func presentation(
         _ plan: ToolPlan,
         runID: String
-    ) -> AgenticHostConsoleRunPresentation {
-        AgenticHostConsoleRunPresentation(
+    ) -> AgenticHostConsole.Run {
+        AgenticHostConsole.Run(
             id: runID,
             title: plan.id,
             summary: "Awaiting execution policy.",
@@ -239,7 +239,7 @@ private extension HostPendingPlans {
     static func steps(
         _ node: ToolPlan.Node,
         path: String
-    ) -> [AgenticHostConsoleStepPresentation] {
+    ) -> [AgenticHostConsole.Step] {
         switch node {
         case .call(
             let call,
@@ -249,7 +249,7 @@ private extension HostPendingPlans {
             let onDenied
         ):
             var result = [
-                AgenticHostConsoleStepPresentation(
+                AgenticHostConsole.Step(
                     id: call.id,
                     title: call.name,
                     state: .pending
@@ -294,7 +294,7 @@ private extension HostPendingPlans {
     static func steps(
         _ nodes: [ToolPlan.Node],
         path: String
-    ) -> [AgenticHostConsoleStepPresentation] {
+    ) -> [AgenticHostConsole.Step] {
         nodes.enumerated().flatMap { index, node in
             steps(
                 node,

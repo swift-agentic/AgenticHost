@@ -603,7 +603,7 @@ import Surface
                             dashboardList.filter(query)
                         }
                     } else if let definition = AgenticConsoleCommands.catalog.definition(for: command) {
-                        guard definition.surfaces.contains(.dashboard) else {
+                        guard definition.scopes.contains(.dashboard) else {
                             commandLine.setStatus(":\(definition.name) acts in an open conversation.")
                             break
                         }
@@ -1005,7 +1005,7 @@ import Surface
     }
 
     private func serviceWorkflow(
-        _ event: AgenticHostConsoleWorkflowEvent,
+        _ event: AgenticHostConsole.Workflow.Event,
         conversation: AgenticConversationSession
     ) async {
         let copied: Bool

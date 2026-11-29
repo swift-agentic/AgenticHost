@@ -9,8 +9,8 @@ package enum AgenticConversationProgramProjection {
         _ record: ProgramExecutionRecord,
         descriptor: ProgramDefinition,
         id: String
-    ) -> AgenticConversationProgramExecutionPresentation {
-        AgenticConversationProgramExecutionPresentation(
+    ) -> AgenticConversationProgramExecution {
+        AgenticConversationProgramExecution(
             id: id,
             program: record.programIdentifier,
             title: descriptor.title ?? descriptor.identifier.rawValue,
@@ -45,7 +45,7 @@ package enum AgenticConversationProgramProjection {
 
     private static func stepPresentation(
         _ step: ProgramStepRecord
-    ) -> AgenticConversationProgramStepPresentation {
+    ) -> AgenticConversationProgramStep {
         let title: String
         let semanticDetail: String?
 
@@ -74,7 +74,7 @@ package enum AgenticConversationProgramProjection {
             value
         }
 
-        return AgenticConversationProgramStepPresentation(
+        return AgenticConversationProgramStep(
             index: step.index,
             title: title,
             detail: details.isEmpty

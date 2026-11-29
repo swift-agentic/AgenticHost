@@ -11,8 +11,8 @@ import AgenticHost
     public static func document(
         host: AgenticToolHost,
         pending: HostPendingCall,
-        kind: AgenticHostConsoleDocumentKind
-    ) async throws -> AgenticHostConsoleDocumentPresentation {
+        kind: AgenticHostConsole.Document.Kind
+    ) async throws -> AgenticHostConsole.Document {
         switch kind {
         case .details:
             return details(
@@ -45,7 +45,7 @@ import AgenticHost
 private extension HostPendingDocumentMaterializer {
     static func details(
         _ pending: HostPendingCall
-    ) -> AgenticHostConsoleDocumentPresentation {
+    ) -> AgenticHostConsole.Document {
         let inspection = ToolInspectionDocument(
             title: "ToolPlan call details",
             sections: [
@@ -99,7 +99,7 @@ private extension HostPendingDocumentMaterializer {
             layout: .agentic
         )
 
-        return AgenticHostConsoleDocumentPresentation(
+        return AgenticHostConsole.Document(
             id: documentID(
                 pending,
                 kind: .details
@@ -115,7 +115,7 @@ private extension HostPendingDocumentMaterializer {
     static func preview(
         host: AgenticToolHost,
         pending: HostPendingCall
-    ) async throws -> AgenticHostConsoleDocumentPresentation {
+    ) async throws -> AgenticHostConsole.Document {
         let invocation = ToolInvocation(
             id: pending.call.id,
             tool: ToolIdentifier(pending.call.name),
@@ -140,7 +140,7 @@ private extension HostPendingDocumentMaterializer {
             stepID: pending.call.id,
             prelude: "status     pre-execution preview\nnote       Preview may change before execution.",
             rendering: TerminalConversationTextRendering()
-        ) ?? AgenticHostConsoleDocumentPresentation(
+        ) ?? AgenticHostConsole.Document(
             id: id,
             runID: pending.runID,
             stepID: pending.call.id,
@@ -151,10 +151,10 @@ private extension HostPendingDocumentMaterializer {
 
     static func unavailableStream(
         pending: HostPendingCall,
-        kind: AgenticHostConsoleDocumentKind,
+        kind: AgenticHostConsole.Document.Kind,
         body: String
-    ) -> AgenticHostConsoleDocumentPresentation {
-        AgenticHostConsoleDocumentPresentation(
+    ) -> AgenticHostConsole.Document {
+        AgenticHostConsole.Document(
             id: documentID(
                 pending,
                 kind: kind
@@ -168,7 +168,7 @@ private extension HostPendingDocumentMaterializer {
 
     static func documentID(
         _ pending: HostPendingCall,
-        kind: AgenticHostConsoleDocumentKind
+        kind: AgenticHostConsole.Document.Kind
     ) -> String {
         "\(pending.runID):\(pending.call.id):pending:\(kind.rawValue)"
     }

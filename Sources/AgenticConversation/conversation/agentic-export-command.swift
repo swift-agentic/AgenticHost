@@ -36,7 +36,7 @@ public struct AgenticExportCommand: Sendable, Hashable {
             syntax: ["export <txt|md|html|pdf|ics> [n] [path]"],
             summary: "Write the newest result (or the nth newest) to a file: text, Markdown, HTML, PDF, or its highlighted times as calendar events.",
             chapter: .results,
-            surfaces: [.conversation]
+            scopes: [.conversation]
         ),
     ]
 

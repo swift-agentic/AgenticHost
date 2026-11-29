@@ -228,8 +228,8 @@ final class DesktopModel: ObservableObject {
     /// An approval, workspace access, run limit, recovery or publication
     /// decision, with one of the actions the interruption offers.
     func resolve(
-        _ interruption: AgenticHostConsoleInterruptionPresentation,
-        action: AgenticHostConsoleAction
+        _ interruption: AgenticHostConsole.Interruption,
+        action: AgenticHostConsole.Action
     ) async {
         guard let conversation = selected else { return }
         do {

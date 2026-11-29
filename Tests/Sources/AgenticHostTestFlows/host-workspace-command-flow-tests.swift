@@ -228,7 +228,7 @@ extension AgentHostLocalFlowTesting {
         try Expect.true(
             catalog.definition(for: "path add x")?.chapter == .workspace
                 && catalog.definition(for: "interrupt next")?.chapter == .run
-                && catalog.definition(for: "inference a {}")?.surfaces == [.conversation]
+                && catalog.definition(for: "inference a {}")?.scopes == [.conversation]
                 && catalog.definition(for: "publish")?.chapter == .review,
             "dispatch reads the catalog"
         )

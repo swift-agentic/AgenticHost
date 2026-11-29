@@ -11,7 +11,7 @@ import Terminal
         runs: [ToolPlan.Run],
         context: String,
         note: String? = nil
-    ) -> AgenticHostConsoleSnapshot {
+    ) -> AgenticHostConsole.Snapshot {
         let context = [
             context,
             note,
@@ -28,7 +28,7 @@ import Terminal
                 separator: " · "
             )
 
-        return AgenticHostConsoleSnapshot(
+        return AgenticHostConsole.Snapshot(
             context: context,
             runs: runs.map(
                 makeRun
@@ -46,15 +46,15 @@ import Terminal
 private extension HostProjection {
     static func makeInterruption(
         _ run: ToolPlan.Run
-    ) -> AgenticHostConsoleInterruptionPresentation? {
+    ) -> AgenticHostConsole.Interruption? {
         guard case .interrupted(let interruption) = run.state else {
             return nil
         }
 
-        let kind: AgenticHostConsoleInterruptionKind
+        let kind: AgenticHostConsole.Interruption.Kind
         let title: String
         let summary: String
-        let actions: [AgenticHostConsoleAction]
+        let actions: [AgenticHostConsole.Action]
 
         switch interruption.reason {
         case .failure(let failure):
@@ -96,7 +96,7 @@ private extension HostProjection {
             ]
         }
 
-        return AgenticHostConsoleInterruptionPresentation(
+        return AgenticHostConsole.Interruption(
             id: "\(run.id):\(run.revision)",
             runID: run.id,
             stepID: interruption.point.callID,
@@ -109,7 +109,7 @@ private extension HostProjection {
 
     static func makeRun(
         _ run: ToolPlan.Run
-    ) -> AgenticHostConsoleRunPresentation {
+    ) -> AgenticHostConsole.Run {
         let recordsByPath = Dictionary(
             uniqueKeysWithValues: records(
                 run
@@ -121,7 +121,7 @@ private extension HostProjection {
             }
         )
 
-        return AgenticHostConsoleRunPresentation(
+        return AgenticHostConsole.Run(
             id: run.id,
             title: run.plan.id,
             summary: summary(
@@ -143,7 +143,7 @@ private extension HostProjection {
         path: String,
         recordsByPath: [String: ToolPlan.Record],
         groups: [String] = []
-    ) -> [AgenticHostConsoleStepPresentation] {
+    ) -> [AgenticHostConsole.Step] {
         switch node {
         case .call(
             let call,
@@ -152,7 +152,7 @@ private extension HostProjection {
             let onFailure,
             let onDenied
         ):
-            let current: AgenticHostConsoleStepPresentation
+            let current: AgenticHostConsole.Step
 
             if let record = recordsByPath[path] {
                 current = makeStep(
@@ -160,7 +160,7 @@ private extension HostProjection {
                     groups: groups
                 )
             } else {
-                current = AgenticHostConsoleStepPresentation(
+                current = AgenticHostConsole.Step(
                     id: call.id,
                     title: call.name,
                     state: .pending,
@@ -236,7 +236,7 @@ private extension HostProjection {
         path: String,
         recordsByPath: [String: ToolPlan.Record],
         groups: [String] = []
-    ) -> [AgenticHostConsoleStepPresentation] {
+    ) -> [AgenticHostConsole.Step] {
         nodes.enumerated().flatMap { index, node in
             steps(
                 node,
@@ -271,7 +271,7 @@ private extension HostProjection {
     static func makeStep(
         _ record: ToolPlan.Record,
         groups: [String]
-    ) -> AgenticHostConsoleStepPresentation {
+    ) -> AgenticHostConsole.Step {
         let review = record.invocation?.review
         let projection =
             record.invocation?
@@ -286,7 +286,7 @@ private extension HostProjection {
         }
 
         var fields = [
-            AgenticHostConsoleField(
+            AgenticHostConsole.Field(
                 "outcome",
                 outcome(
                     record.outcome
@@ -405,7 +405,7 @@ private extension HostProjection {
             )
         }
 
-        return AgenticHostConsoleStepPresentation(
+        return AgenticHostConsole.Step(
             id: record.call.id,
             title: record.call.name,
             detail: detail,
@@ -419,10 +419,10 @@ private extension HostProjection {
 
     static func makeDocs(
         _ run: ToolPlan.Run
-    ) -> [AgenticHostConsoleDocumentPresentation] {
+    ) -> [AgenticHostConsole.Document] {
         records(
             run
-        ).flatMap { record -> [AgenticHostConsoleDocumentPresentation] in
+        ).flatMap { record -> [AgenticHostConsole.Document] in
             guard let invocation = record.invocation else {
                 return []
             }
@@ -450,7 +450,7 @@ private extension HostProjection {
             }
 
             var docs = [
-                AgenticHostConsoleDocumentPresentation(
+                AgenticHostConsole.Document(
                     id: "\(run.id):\(record.call.id):details",
                     runID: run.id,
                     stepID: record.call.id,
@@ -532,7 +532,7 @@ private extension HostProjection {
 
     static func state(
         _ run: ToolPlan.Run
-    ) -> AgenticHostConsoleRunState {
+    ) -> AgenticHostConsole.Run.State {
         switch run.state {
         case .terminal(let outcome):
             switch outcome {
@@ -560,7 +560,7 @@ private extension HostProjection {
 
     static func state(
         _ outcome: ToolPlan.Outcome
-    ) -> AgenticHostConsoleStepState {
+    ) -> AgenticHostConsole.Step.State {
         switch outcome {
         case .succeeded:
             return .completed

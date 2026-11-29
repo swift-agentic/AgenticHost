@@ -13,7 +13,7 @@ package enum HostPreviewDocument {
         stepID: String,
         prelude: String? = nil,
         rendering: any AgenticConversationTextRendering
-    ) -> AgenticHostConsoleDocumentPresentation? {
+    ) -> AgenticHostConsole.Document? {
         let sections = preview.sections.filter { !$0.content.isEmpty }
         guard !sections.isEmpty else { return nil }
         let text = sections.map { section in

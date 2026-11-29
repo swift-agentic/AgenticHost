@@ -5,7 +5,7 @@ import SwiftUI
 /// delegated agents. The terminal's run card shows the same projection.
 @MainActor
 struct DesktopRunStatusView: View {
-    let run: AgenticHostConsoleRunPresentation
+    let run: AgenticHostConsole.Run
 
     private var isActive: Bool {
         run.state == .active

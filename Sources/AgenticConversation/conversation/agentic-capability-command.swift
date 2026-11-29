@@ -17,7 +17,7 @@ public enum AgenticCapabilityCommand: Sendable {
             syntax: ["program <identifier> <json>"],
             summary: "Run an installed Program, as /program does.",
             chapter: .capabilities,
-            surfaces: [.conversation],
+            scopes: [.conversation],
             isTraced: true,
             contextEffect: .transcript
         ),
@@ -26,7 +26,7 @@ public enum AgenticCapabilityCommand: Sendable {
             syntax: ["inference <identifier> <json>"],
             summary: "An installed Inference's typed output, outside the model's transcript.",
             chapter: .capabilities,
-            surfaces: [.conversation],
+            scopes: [.conversation],
             isTraced: true
         ),
     ]

@@ -9,7 +9,7 @@ public enum AgenticConversationChangeProjection {
     public static func change(
         _ event: Run.Event.State,
         runID: String
-    ) -> AgenticChangePresentation? {
+    ) -> AgenticChange? {
         let changes = (event.contextChanges ?? []).filter { $0.reason != .compacted }
         guard !changes.isEmpty else { return nil }
         let reasons = Set(changes.map(\.reason))
@@ -26,14 +26,14 @@ public enum AgenticConversationChangeProjection {
             iteration: event.iteration + 1,
             summary: summary,
             reason: reasons.count == 1
-                ? AgenticChangePresentation.contextReason(reasons.first!.rawValue)
+                ? AgenticChange.contextReason(reasons.first!.rawValue)
                 : "the request was fitted to the history budget",
             items: changes.enumerated().map { index, change in
                 .init(
                     id: "\(event.id)-\(index)",
                     subject: change.call.map { "\($0.name) · \($0.id)" } ?? "message \(change.messageID)",
                     detail: change.sourceCall.map { "→ see \($0.id)" }
-                        ?? AgenticChangePresentation.contextReason(change.reason.rawValue),
+                        ?? AgenticChange.contextReason(change.reason.rawValue),
                     // A pointer names a result still in view; other content
                     // is in the session log, readable only with a reader.
                     isRecoverable: change.reason == .repeated_result || change.reason == .compacted ? true : nil
@@ -47,7 +47,7 @@ public enum AgenticConversationChangeProjection {
     /// An explicit compaction: which results became pointers.
     static func compaction(
         _ compaction: ContextWindow.Compaction
-    ) -> AgenticChangePresentation {
+    ) -> AgenticChange {
         .init(
             id: compaction.id,
             kind: .context,
@@ -67,8 +67,8 @@ public enum AgenticConversationChangeProjection {
     /// Which model answered, for the answer's label.
     public static func route(
         _ route: Run.Event.Route,
-        models: [AgenticConversationModelPresentation]
-    ) -> AgenticModelRoutePresentation {
+        models: [AgenticConversationModel]
+    ) -> AgenticModelRoute {
         .init(
             title: route.title,
             provider: route.gateway.rawValue,
@@ -85,8 +85,8 @@ public enum AgenticConversationChangeProjection {
         _ event: Run.Event.State,
         route: Run.Event.Route,
         runID: String,
-        models: [AgenticConversationModelPresentation]
-    ) -> AgenticChangePresentation {
+        models: [AgenticConversationModel]
+    ) -> AgenticChange {
         let presented = self.route(route, models: models)
         return .init(
             id: event.id,
@@ -111,7 +111,7 @@ public enum AgenticConversationChangeProjection {
         _ advertised: Run.Event.State,
         events: [Run.Event.State],
         runID: String
-    ) -> AgenticChangePresentation? {
+    ) -> AgenticChange? {
         guard let advertisement = advertised.advertisement else { return nil }
         let sources = exposedSources(in: events.first { $0.kind == .capability_changed && $0.iteration == advertised.iteration })
         let counts = Dictionary(grouping: advertisement.entries) { sources[$0.name] ?? .declared }
@@ -148,7 +148,7 @@ public enum AgenticConversationChangeProjection {
         _ advertised: Run.Event.State,
         events: [Run.Event.State],
         runID: String
-    ) -> AgenticChangePresentation {
+    ) -> AgenticChange {
         let entries = advertised.advertisement?.entries ?? []
         let changes = events.first {
             $0.kind == .capability_changed && $0.iteration == advertised.iteration
@@ -191,7 +191,7 @@ public enum AgenticConversationChangeProjection {
     static func pressure(
         _ event: Run.Event.State,
         runID: String
-    ) -> AgenticChangePresentation {
+    ) -> AgenticChange {
         .init(
             id: event.id,
             kind: .context,
@@ -206,7 +206,7 @@ public enum AgenticConversationChangeProjection {
     static func cacheMiss(
         _ event: Run.Event.State,
         runID: String
-    ) -> AgenticChangePresentation? {
+    ) -> AgenticChange? {
         guard let miss = event.cacheMiss else { return nil }
         let summary: String
         switch miss.cause {

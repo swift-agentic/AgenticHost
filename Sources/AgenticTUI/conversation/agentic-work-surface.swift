@@ -1,28 +1,22 @@
+import AgenticPresentation
 import Terminal
 
 /// Pure terminal presentation for the Agentic Work dashboard, Agent selection,
 /// and application quit sheet. The Host owns sessions and command handling.
 public enum AgenticWorkSurface {
-    public enum Tone: Sendable, Hashable {
-        case neutral
-        case running
-        case attention
-        case new
-    }
-
     public struct Pad: Sendable, Hashable {
         public var title: String
         public var primary: String
         public var secondary: String
         public var hint: String
-        public var tone: Tone
+        public var tone: AgenticTone
 
         public init(
             title: String,
             primary: String,
             secondary: String,
             hint: String,
-            tone: Tone = .neutral
+            tone: AgenticTone = .neutral
         ) {
             self.title = title
             self.primary = primary
@@ -269,7 +263,7 @@ public enum AgenticWorkSurface {
             title: "Quit Agentic Work?",
             body: message,
             hint: "Select an action below. Esc always cancels.",
-            style: style(for: activeOperations > 0 || unreviewedChanges > 0 ? .attention : .neutral),
+            style: style(for: activeOperations > 0 || unreviewedChanges > 0 ? .warning : .neutral),
             horizontalPadding: 2
         )
         let panelRows = panel.render(width: width).count
@@ -297,7 +291,7 @@ public enum AgenticWorkSurface {
             title: "Quit application",
             body: "Exit process",
             state: TerminalInteractiveBlock.resolvedState(isFocused: confirms),
-            style: style(for: .attention),
+            style: style(for: .warning),
             horizontalPadding: 1
         ).render(
             into: &frame,
@@ -347,13 +341,13 @@ public enum AgenticWorkSurface {
         )
     }
 
-    private static func style(for tone: Tone) -> TerminalInteractiveBlockStyle {
+    private static func style(for tone: AgenticTone) -> TerminalInteractiveBlockStyle {
         let resting: TerminalStyle
         switch tone {
         case .neutral: resting = .dim
-        case .running: resting = TerminalStyle(.green)
-        case .attention: resting = TerminalStyle(.yellow)
-        case .new: resting = TerminalStyle(.brightCyan)
+        case .active, .success: resting = TerminalStyle(.green)
+        case .warning: resting = TerminalStyle(.yellow)
+        case .failure: resting = TerminalStyle(.red)
         }
         return TerminalInteractiveBlockStyle(
             border: resting,

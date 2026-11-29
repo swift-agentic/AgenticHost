@@ -67,7 +67,7 @@ enum HostConsole {
         let pendingPlans = HostPendingPlans()
         let runArtifacts = HostRunArtifacts()
         var activityFrame = 0
-        var console = AgenticHostConsoleWorkflowControl(
+        var console = AgenticHostConsole.Workflow.Control(
             snapshot: HostProjection.snapshot(
                 runs: [],
                 context: context,
@@ -665,7 +665,7 @@ private extension HostConsole {
         pendingPlans: HostPendingPlans,
         context: String,
         note: String
-    ) async -> AgenticHostConsoleSnapshot {
+    ) async -> AgenticHostConsole.Snapshot {
         var snapshot = HostProjection.snapshot(
             runs: await coordinator.runs(),
             context: context,
@@ -700,7 +700,7 @@ private extension HostConsole {
     }
 
     static func apply(
-        _ action: AgenticHostConsoleAction,
+        _ action: AgenticHostConsole.Action,
         runID: String,
         recoveryPlan: ToolPlan?,
         recoveryRunID: String?,
@@ -758,7 +758,9 @@ private extension HostConsole {
              .publish,
              .discard,
              .keep,
-             .roll_back:
+             .roll_back,
+             .inspect_details,
+             .show_diff:
             throw HostConsoleError.runtimeInteractionActionRequired
 
         case .create_fix_branch:

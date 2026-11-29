@@ -163,8 +163,8 @@ public struct AgenticHostApprovalHandler:
         case .stop_run:
             throw AgenticHostApprovalError.stoppedRun
 
-        case .inspect_details,
-             .show_diff:
+        default:
+            // Inspecting and actions outside an approval leave it to a person.
             return .needs_human
         }
     }

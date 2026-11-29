@@ -7,8 +7,8 @@ package enum ToolObservationPresentation {
         runID: String,
         stepID: String,
         prefix: String
-    ) -> [AgenticHostConsoleDocumentPresentation] {
-        let streams: [(ToolResultObservation.Kind, AgenticHostConsoleDocumentKind)] = [
+    ) -> [AgenticHostConsole.Document] {
+        let streams: [(ToolResultObservation.Kind, AgenticHostConsole.Document.Kind)] = [
             (.standard_output, .stdout),
             (.standard_error, .stderr),
         ]

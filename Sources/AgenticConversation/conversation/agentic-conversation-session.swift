@@ -126,7 +126,7 @@ public actor AgenticConversationSession {
     private var revealMode: SensitivityFrame.DisplayMode?
     /// Each run's last known delegation tree; it outlives the Host's
     /// delegation, which an abandoned run drops.
-    private var agentsByRunID: [String: [AgenticHostConsoleAgentPresentation]] = [:]
+    private var agentsByRunID: [String: [AgenticHostConsole.Agent]] = [:]
     private var suspendedProgramsByRunID:
         [String: AgenticConversationSuspendedProgram]
     private var suspendedUserInputRequestsByRunID:
@@ -159,7 +159,7 @@ public actor AgenticConversationSession {
         let preferredProfile = initialRoute.route.profile
 
         let instructions = capabilities.instructions.map { instruction in
-            AgenticConversationInstructionPresentation(
+            AgenticConversationInstruction(
                 id: instruction.identifier,
                 title: instruction.identifier.rawValue,
                 summary: instruction.content
@@ -203,7 +203,7 @@ public actor AgenticConversationSession {
                         purpose: agentSelection?.purpose ?? .executor,
                         requirements: agentSelection?.requirements ?? .init()
                     ))
-                return AgenticConversationModelPresentation(
+                return AgenticConversationModel(
                     id: profile.id,
                     title: profile.title,
                     detail: "\(profile.model) · \(profile.gatewayIdentifier.rawValue)",
@@ -554,7 +554,7 @@ public actor AgenticConversationSession {
         }
 
         snapshot.messages.append(
-            AgenticConversationMessagePresentation(
+            AgenticConversationMessage(
                 id: UUID().uuidString,
                 role: .user,
                 body: submission.body,
@@ -638,7 +638,7 @@ public actor AgenticConversationSession {
         interruptionID: String,
         runID: String,
         stepID: String,
-        action: AgenticHostConsoleAction
+        action: AgenticHostConsole.Action
     ) async throws {
         if interruptionID.hasPrefix(Self.stagedReviewPrefix) {
             try await resolveStagedReview(id: interruptionID, runID: runID, action: action)
@@ -677,7 +677,9 @@ public actor AgenticConversationSession {
              .publish,
              .discard,
              .keep,
-             .roll_back:
+             .roll_back,
+             .inspect_details,
+             .show_diff:
             throw AgenticConversationSessionError.unsupportedHostAction(
                 action.id
             )
@@ -846,7 +848,7 @@ public actor AgenticConversationSession {
         interruptionID: String,
         runID: String,
         stepID: String,
-        action: AgenticHostConsoleAction
+        action: AgenticHostConsole.Action
     ) async throws -> AgentExecutor.Result {
         guard let interruption = snapshot.hostConsole.interruptions.first(
             where: { candidate in
@@ -953,7 +955,9 @@ public actor AgenticConversationSession {
                  .publish,
                  .discard,
                  .keep,
-                 .roll_back:
+                 .roll_back,
+                 .inspect_details,
+                 .show_diff:
                 throw AgenticConversationSessionError.unsupportedHostAction(
                     action.id
                 )
@@ -999,7 +1003,9 @@ public actor AgenticConversationSession {
                  .publish,
                  .discard,
                  .keep,
-                 .roll_back:
+                 .roll_back,
+                 .inspect_details,
+                 .show_diff:
                 throw AgenticConversationSessionError.unsupportedHostAction(
                     action.id
                 )
@@ -1063,7 +1069,9 @@ public actor AgenticConversationSession {
                  .publish,
                  .discard,
                  .keep,
-                 .roll_back:
+                 .roll_back,
+                 .inspect_details,
+                 .show_diff:
                 throw AgenticConversationSessionError.unsupportedHostAction(
                     action.id
                 )
@@ -1124,7 +1132,7 @@ public actor AgenticConversationSession {
             id: attachmentID
         )
         let body: String
-        var attachments: [AgenticConversationAttachmentPresentation] = [
+        var attachments: [AgenticConversationAttachment] = [
             .program(presentation),
         ]
 
@@ -1216,7 +1224,7 @@ public actor AgenticConversationSession {
             }
         }
 
-        let message = AgenticConversationMessagePresentation(
+        let message = AgenticConversationMessage(
             id: messageID,
             role: .assistant,
             body: body,
@@ -1246,7 +1254,7 @@ public actor AgenticConversationSession {
 
         let stepID = pendingApproval.functionCall.id
         let steps = record.steps.map { step in
-            let state: AgenticHostConsoleStepState
+            let state: AgenticHostConsole.Step.State
             if step.failure != nil {
                 state = .failed
             } else if step.suspension != nil {
@@ -1255,7 +1263,7 @@ public actor AgenticConversationSession {
                 state = .completed
             }
 
-            return AgenticHostConsoleStepPresentation(
+            return AgenticHostConsole.Step(
                 id: step.suspension?.reason.pendingApproval?.functionCall.id
                     ?? "program-step-\(step.index)",
                 title: programStepTitle(step),
@@ -1335,7 +1343,7 @@ public actor AgenticConversationSession {
         }
 
         let steps = record.steps.map { step in
-            let state: AgenticHostConsoleStepState
+            let state: AgenticHostConsole.Step.State
             if step.failure != nil {
                 state = .failed
             } else if step.suspension != nil {
@@ -1344,7 +1352,7 @@ public actor AgenticConversationSession {
                 state = .completed
             }
 
-            return AgenticHostConsoleStepPresentation(
+            return AgenticHostConsole.Step(
                 id: "program-step-\(step.index)",
                 title: programStepTitle(step),
                 detail: step.failure?.message,
@@ -1930,13 +1938,13 @@ public actor AgenticConversationSession {
     /// of changes (history selection, routing, required capabilities,
     /// workspace) reports through here.
     package func recordChange(
-        _ change: AgenticChangePresentation,
+        _ change: AgenticChange,
         before messageID: String? = nil
     ) {
         let id = "change-message-" + change.id
         // Live updates and the settled result report the same event.
         guard !snapshot.messages.contains(where: { $0.id == id }) else { return }
-        let message = AgenticConversationMessagePresentation(
+        let message = AgenticConversationMessage(
             id: id,
             role: .system,
             body: change.line,
@@ -1952,7 +1960,7 @@ public actor AgenticConversationSession {
     }
 
     /// The changes shown so far, newest last.
-    public func changes() -> [AgenticChangePresentation] {
+    public func changes() -> [AgenticChange] {
         snapshot.messages.flatMap { message in
             message.attachments.compactMap { attachment in
                 if case .change(let change) = attachment { return change }
@@ -2224,7 +2232,7 @@ public actor AgenticConversationSession {
             snapshot.hostConsole.statuses.append(
                 .init(
                     id: UUID().uuidString,
-                    kind: .error,
+                    tone: .failure,
                     title: "Conversation run failed",
                     summary: "runtime error",
                     body: body
@@ -2659,7 +2667,7 @@ public actor AgenticConversationSession {
     }
 
     private func upsertRun(
-        _ run: AgenticHostConsoleRunPresentation
+        _ run: AgenticHostConsole.Run
     ) {
         var run = run
         if let agents = agentsByRunID[run.id] {
@@ -2682,10 +2690,10 @@ public actor AgenticConversationSession {
         body: String
     ) {
         let id = "\(runID)-failure"
-        let status = AgenticHostConsoleStatusPresentation(
+        let status = AgenticHostConsole.Status(
             id: id,
             runID: runID,
-            kind: .error,
+            tone: .failure,
             title: "Conversation run failed",
             summary: summary,
             body: body
@@ -2830,7 +2838,7 @@ extension AgenticConversationSession {
 
     /// This conversation's staged review, refreshed now; nil when nothing
     /// it ran is staged.
-    package func stagedReview() async -> AgenticHostConsoleInterruptionPresentation? {
+    package func stagedReview() async -> AgenticHostConsole.Interruption? {
         let runID = snapshot.hostConsole.interruptions.first { $0.kind == .publication }?.runID
             ?? snapshot.hostConsole.runs.last { $0.parentID == nil }?.id
         if let runID {
@@ -2916,7 +2924,7 @@ extension AgenticConversationSession {
     func resolveStagedReview(
         id: String,
         runID: String,
-        action: AgenticHostConsoleAction
+        action: AgenticHostConsole.Action
     ) async throws {
         let parts = id.dropFirst(Self.stagedReviewPrefix.count).split(separator: ":")
         guard let ticket = parts.first.flatMap({ UUID(uuidString: String($0)) }) else {

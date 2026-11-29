@@ -8,10 +8,10 @@ public enum AgenticConversationAgentProjection {
     public static func project(
         _ workers: [AgentDelegation.Snapshot],
         runID: String,
-        runState: AgenticHostConsoleRunState,
+        runState: AgenticHostConsole.Run.State,
         rootState: AgentRunStateSnapshot? = nil,
         rootCost: AgentCostRecord? = nil
-    ) -> [AgenticHostConsoleAgentPresentation] {
+    ) -> [AgenticHostConsole.Agent] {
         guard let root = workers.first(where: { $0.session.id == runID }) else {
             return []
         }
@@ -26,7 +26,7 @@ public enum AgenticConversationAgentProjection {
         func visit(
             _ worker: AgentDelegation.Snapshot,
             depth: Int
-        ) -> [AgenticHostConsoleAgentPresentation] {
+        ) -> [AgenticHostConsole.Agent] {
             let id = worker.session.id
             let waiting = hasUnsettledDescendants(id)
             let state = worker.session.parentSessionID == nil
@@ -35,7 +35,7 @@ public enum AgenticConversationAgentProjection {
             let isRoot = worker.session.parentSessionID == nil
             let live = isRoot ? rootState : worker.state
             let cost = isRoot ? rootCost ?? rootState?.costRecord : worker.state?.costRecord
-            let agent = AgenticHostConsoleAgentPresentation(
+            let agent = AgenticHostConsole.Agent(
                 id: id,
                 parentID: worker.session.parentSessionID,
                 depth: depth,
@@ -68,7 +68,7 @@ public enum AgenticConversationAgentProjection {
         _ record: AgentCostRecord?
     ) -> String? {
         guard let record else { return nil }
-        let usage = AgenticConversationUsagePresentation(records: [record.id: record])
+        let usage = AgenticConversationUsage(records: [record.id: record])
         return usage.amounts.isEmpty ? nil : usage.costDescription
     }
 
@@ -82,9 +82,9 @@ public enum AgenticConversationAgentProjection {
     /// The root's state is its run's; while workers are unsettled it is
     /// suspended on them, whatever its last published phase says.
     static func rootAgentState(
-        _ state: AgenticHostConsoleRunState,
+        _ state: AgenticHostConsole.Run.State,
         waiting: Bool
-    ) -> AgenticHostConsoleAgentState {
+    ) -> AgenticHostConsole.Agent.State {
         switch state {
         case .completed: return .completed
         case .failed: return .failed
@@ -99,7 +99,7 @@ public enum AgenticConversationAgentProjection {
     static func workerState(
         _ worker: AgentDelegation.Snapshot,
         waiting: Bool
-    ) -> AgenticHostConsoleAgentState {
+    ) -> AgenticHostConsole.Agent.State {
         if worker.executing {
             return .running
         }

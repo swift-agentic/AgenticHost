@@ -11,7 +11,7 @@ public enum AgenticConversationStructuredProjection {
         runID: String,
         messages: [Message],
         events: [Run.Event.State]
-    ) -> [AgenticConversationIterationPresentation] {
+    ) -> [AgenticConversationIteration] {
         let grouped = Dictionary(grouping: events, by: \.iteration)
         return grouped.keys.sorted().map { number in
             let records = grouped[number] ?? []
@@ -49,8 +49,8 @@ public enum AgenticConversationStructuredProjection {
         runID: String,
         toolUses: [AgentToolUseRecord],
         events: [Run.Event.State]
-    ) -> [AgenticConversationAttachmentPresentation] {
-        toolUses.compactMap { record -> AgenticConversationAttachmentPresentation? in
+    ) -> [AgenticConversationAttachment] {
+        toolUses.compactMap { record -> AgenticConversationAttachment? in
             guard record.disposition == .executed,
                   let result = record.result,
                   !result.isError,
@@ -73,7 +73,7 @@ public enum AgenticConversationStructuredProjection {
     private static func content(
         _ record: AgentToolUseRecord,
         result: FunctionCall.Response
-    ) -> AgenticConversationStructuredPresentation.Content? {
+    ) -> AgenticConversationStructured.Content? {
         if let presentation = record.presentation {
             return presentation.placement == .attachment ? .document(presentation.document) : nil
         }

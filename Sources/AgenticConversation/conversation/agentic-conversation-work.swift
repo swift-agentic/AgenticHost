@@ -14,7 +14,7 @@ public actor AgenticConversationWork {
         )
         case program(AgenticConversationProgramInvocation, AgenticConversationSubmission)
         case userInput(interactionID: String, runID: String, reply: UserInputReply)
-        case action(interruptionID: String, runID: String, stepID: String, action: AgenticHostConsoleAction)
+        case action(interruptionID: String, runID: String, stepID: String, action: AgenticHostConsole.Action)
         /// Sent under `:queue await` during a run: held here in order and
         /// submitted once the conversation is idle and nothing awaits the
         /// operator; the Host's `.queue` policy holds it again if needed.

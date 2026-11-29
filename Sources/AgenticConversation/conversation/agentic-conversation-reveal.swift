@@ -67,7 +67,7 @@ extension AgenticConversationSnapshot {
         for index in shown.messages.indices {
             shown.messages[index].body = t(shown.messages[index].body)
             shown.messages[index].iterations = shown.messages[index].iterations.map { iteration in
-                AgenticConversationIterationPresentation(
+                AgenticConversationIteration(
                     id: iteration.id,
                     number: iteration.number,
                     assistantBody: o(iteration.assistantBody),
@@ -81,7 +81,7 @@ extension AgenticConversationSnapshot {
     }
 }
 
-package extension AgenticHostConsoleSnapshot {
+package extension AgenticHostConsole.Snapshot {
     func revealing(
         _ reveal: Privacy.Reveal
     ) -> Self {

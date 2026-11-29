@@ -43,7 +43,7 @@ enum AgenticRuntimeHostStatusFlowTesting {
         )
 
         let first = await work.project(
-            AgenticHostConsoleSnapshot()
+            AgenticHostConsole.Snapshot()
         )
 
         guard let status = first.statuses.first else {
@@ -61,9 +61,9 @@ enum AgenticRuntimeHostStatusFlowTesting {
             "status keeps step association"
         )
         try Expect.equal(
-            status.kind,
-            .error,
-            "failure status kind"
+            status.tone,
+            .failure,
+            "failure status tone"
         )
         try Expect.equal(
             status.title,
@@ -82,7 +82,7 @@ enum AgenticRuntimeHostStatusFlowTesting {
         )
 
         let second = await work.project(
-            AgenticHostConsoleSnapshot()
+            AgenticHostConsole.Snapshot()
         )
 
         try Expect.equal(
@@ -104,7 +104,7 @@ enum AgenticRuntimeHostStatusFlowTesting {
         )
 
         let third = await work.project(
-            AgenticHostConsoleSnapshot()
+            AgenticHostConsole.Snapshot()
         )
 
         guard let globalStatus = third.statuses.last else {

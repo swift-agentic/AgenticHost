@@ -48,7 +48,7 @@ extension AgentHostLocalFlowTesting {
         try Expect.true(!pointerOnly.isLossy, "a pointer to content still in view is not lossy")
         try Expect.equal(pointerOnly.summary, "1 × repeat pointed at its original", "one reason, one label")
         // An answer names the model that gave it; a reroute is a change.
-        let models = [AgenticConversationModelPresentation(id: "selected.sonnet", title: "Sonnet 5.5", detail: "")]
+        let models = [AgenticConversationModel(id: "selected.sonnet", title: "Sonnet 5.5", detail: "")]
         let plain = Run.Event.Route(
             profileID: "served.opus", title: "Opus 5.5", gateway: "anthropic_messages", model: "claude-opus-5-5",
             tier: .frontier, preferredProfileID: nil, isRerouted: false, reason: nil

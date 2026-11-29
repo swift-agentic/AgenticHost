@@ -355,7 +355,7 @@ enum AgenticRuntimePendingDocumentFlowTesting {
         try Expect.equal(
             stagedSnapshot.interruptions.first?.kind,
             Optional(
-                AgenticHostConsoleInterruptionKind.approval
+                AgenticHostConsole.Interruption.Kind.approval
             ),
             "run is awaiting approval"
         )

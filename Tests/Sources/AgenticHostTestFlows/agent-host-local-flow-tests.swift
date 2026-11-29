@@ -1250,8 +1250,8 @@ enum AgentHostLocalFlowTesting {
             subtitle: "Independent sessions",
             summary: "2 active",
             pads: [
-                .init(title: "New conversation", primary: "Choose Agent", secondary: "Independent session", hint: "Enter create", tone: .new),
-                .init(title: "Agent A", primary: "Running", secondary: "Model A", hint: "Enter open", tone: .running),
+                .init(title: "New conversation", primary: "Choose Agent", secondary: "Independent session", hint: "Enter create", tone: .active),
+                .init(title: "Agent A", primary: "Running", secondary: "Model A", hint: "Enter open", tone: .active),
                 .init(title: "Agent B", primary: "Idle", secondary: "Model B", hint: "Enter open")
             ],
             selectedIndex: 2,

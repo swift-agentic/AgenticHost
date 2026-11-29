@@ -143,7 +143,7 @@ public struct DesktopView: View {
     /// The newest top-level run; delegated runs show as its agents.
     private func currentRun(
         _ conversation: DesktopConversation
-    ) -> AgenticHostConsoleRunPresentation? {
+    ) -> AgenticHostConsole.Run? {
         conversation.presentation.hostConsole.runs.last { $0.parentID == nil }
     }
 
@@ -238,7 +238,7 @@ public struct DesktopView: View {
 
     @ViewBuilder
     private func question(
-        _ pending: AgenticConversationUserInputPresentation
+        _ pending: AgenticConversationUserInput
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(pending.request.prompt).font(.headline)
