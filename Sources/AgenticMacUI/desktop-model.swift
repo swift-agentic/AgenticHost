@@ -209,15 +209,7 @@ final class DesktopModel: ObservableObject {
             autonomyMode: presentation.selectedAutonomyMode
         )
         do {
-            let running = await conversation.work.snapshot().isRunning
-            let awaitsOperator = await conversation.session.awaitsOperator()
-            if running || awaitsOperator {
-                await conversation.session.notePending(submission, policy: .await)
-                try await conversation.work.start(.queuedSubmission(submission))
-            } else {
-                await conversation.session.setActivity("invoking model")
-                try await conversation.work.start(.submission(submission))
-            }
+            try await conversation.work.send(submission)
         } catch {
             await conversation.session.returnUnstarted(submission, reason: error.localizedDescription)
             prompt = text
@@ -274,22 +266,7 @@ final class DesktopModel: ObservableObject {
 
     func stop() async {
         guard let conversation = selected else { return }
-        guard conversation.running else {
-            await conversation.session.setActivity("No active response to stop.")
-            await refresh(conversation)
-            return
-        }
-        await conversation.session.setActivity(
-            "Stop requested · finishing active effect if necessary, then stopping"
-        )
-        do {
-            try await conversation.work.interrupt(
-                mode: .urgent,
-                reason: "Stopped from the app."
-            )
-        } catch {
-            await conversation.session.setActivity("Stop failed: \(error.localizedDescription)")
-        }
+        await conversation.work.stop(reason: "Stopped from the app.")
         await refresh(conversation)
     }
 

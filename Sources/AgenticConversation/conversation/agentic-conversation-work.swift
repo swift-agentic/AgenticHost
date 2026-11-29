@@ -126,6 +126,51 @@ public actor AgenticConversationWork {
         return currentGeneration
     }
 
+    /// What became of a composed message.
+    public enum Admission: Sendable, Equatable {
+        /// Held behind the run that is executing or waits on the operator.
+        case queued
+        /// Submitted as a new turn.
+        case started
+    }
+
+    /// A composed message, by the one rule every interface follows: queued
+    /// behind a run that is executing or waits on the operator, otherwise
+    /// submitted. The interface draws the outcome; it does not decide it.
+    @discardableResult
+    public func send(
+        _ submission: AgenticConversationSubmission
+    ) async throws -> Admission {
+        let awaitsOperator = await conversation.awaitsOperator()
+        if !tasks.isEmpty || awaitsOperator {
+            await conversation.notePending(submission, policy: .await)
+            try start(.queuedSubmission(submission))
+            return .queued
+        }
+        await conversation.setActivity("invoking model")
+        try start(.submission(submission))
+        return .started
+    }
+
+    /// Stops the executing run urgently (an active effect finishes first),
+    /// reporting on the conversation's activity line either way.
+    public func stop(
+        reason: String
+    ) async {
+        guard !tasks.isEmpty else {
+            await conversation.setActivity("No active response to stop.")
+            return
+        }
+        await conversation.setActivity(
+            "Stop requested · finishing active effect if necessary, then stopping"
+        )
+        do {
+            try await interrupt(mode: .urgent, reason: reason)
+        } catch {
+            await conversation.setActivity("Stop failed: \(error.localizedDescription)")
+        }
+    }
+
     /// Messages held under `:queue await`, oldest first.
     public func queuedSubmissions() -> [AgenticConversationSubmission] {
         queued

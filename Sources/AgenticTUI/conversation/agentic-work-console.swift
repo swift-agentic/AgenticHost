@@ -802,16 +802,12 @@ import Surface
             conversations[index].control.update(await conversation.presentationSnapshot())
 
         case .queuedSubmissionRequested(let submission):
-            let awaitsOperator = await conversation.awaitsOperator()
-            if running || awaitsOperator {
-                await conversation.notePending(submission, policy: .await)
-                try await work.start(.queuedSubmission(submission))
-                conversations[index].control.update(await conversation.presentationSnapshot())
-            } else {
-                // The run settled meanwhile: an ordinary submission.
-                await conversation.setActivity("invoking model")
-                try await start(.submission(submission), index: index, pending: submission)
+            // The run may have settled meanwhile: then it is an ordinary submission.
+            if try await work.send(submission) == .started {
+                conversations[index].control.setWorkRunning(true)
+                conversations[index].control.beginPendingTurn(submission)
             }
+            conversations[index].control.update(await conversation.presentationSnapshot())
 
         case .submissionRequested(let submission):
             guard !running else {
@@ -844,21 +840,7 @@ import Surface
             )
 
         case .stopRequested:
-            if running {
-                await conversation.setActivity(
-                    "Stop requested · finishing active effect if necessary, then stopping"
-                )
-                do {
-                    try await work.interrupt(
-                        mode: .urgent,
-                        reason: "Stopped from the conversation (Ctrl-G)."
-                    )
-                } catch {
-                    await conversation.setActivity("Stop failed: \(error.localizedDescription)")
-                }
-            } else {
-                await conversation.setActivity("No active response to stop.")
-            }
+            await work.stop(reason: "Stopped from the conversation (Ctrl-G).")
 
         case .programInvocationRequested(let invocation, let submission):
             guard !running else {
