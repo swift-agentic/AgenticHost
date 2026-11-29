@@ -20,6 +20,7 @@ public extension Agentic {
                 AgenticRunShellCommand<Application>.self,
                 AgenticLogCommand<Application>.self,
                 AgenticIntentsCommand<Application>.self,
+                AgenticLoaCommand<Application>.self,
                 AgenticTUIHostCommand<Application>.self,
                 AgenticConversationCommand<Application>.self,
                 AgenticWorkCommand<Application>.self,
