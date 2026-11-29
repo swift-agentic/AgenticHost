@@ -95,15 +95,23 @@ import Terminal
         ] + groups)
     }
 
-    /// `swift_lang.agents.implementer` reads as `swift_lang ▸ agents ▸
-    /// implementer`; an identifier without namespaces is a top-level row.
+    /// `swift_agent_implementer` reads as `swift ▸ implementer`,
+    /// `swift_lang.agents.implementer` as `swift_lang ▸ agents ▸ implementer`; an
+    /// identifier without either is a top-level row.
     public static func agents(
         _ definitions: [AgentDefinition]
     ) -> Tree<Item> {
         var roots: [Node] = []
         for definition in definitions.sorted(by: { $0.identifier.rawValue < $1.identifier.rawValue }) {
             let identifier = definition.identifier.rawValue
-            let segments = identifier.split(separator: ".").map(String.init)
+            // `swift_agent_implementer` groups under its domain; a lexical identifier
+            // (`swift_lang.agents.implementer`) by its segments.
+            let segments: [String]
+            if let identity = try? CapabilityIdentity(identifier), identity.kind == .agent {
+                segments = [identity.domain.raw, identity.name.raw]
+            } else {
+                segments = identifier.split(separator: ".").map(String.init)
+            }
             let leaf = Node(Item(
                 id: .agent(identifier),
                 title: segments.last ?? identifier,

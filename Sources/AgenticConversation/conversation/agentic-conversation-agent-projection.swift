@@ -72,11 +72,15 @@ public enum AgenticConversationAgentProjection {
         return usage.amounts.isEmpty ? nil : usage.costDescription
     }
 
-    /// The last segment of `domain.agents.name`.
+    /// The name of `swift_agent_implementer`, or the last segment of a lexical
+    /// identifier (`domain.agents.name`).
     static func title(
         _ agent: AgentIdentifier
     ) -> String {
-        agent.rawValue.split(separator: ".").last.map(String.init) ?? agent.rawValue
+        if let identity = try? CapabilityIdentity(agent.rawValue), identity.kind == .agent {
+            return identity.name.raw
+        }
+        return agent.rawValue.split(separator: ".").last.map(String.init) ?? agent.rawValue
     }
 
     /// The root's state is its run's; while workers are unsettled it is
