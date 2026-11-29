@@ -116,6 +116,8 @@ public enum AgenticLoaCommand<
                 ),
                 metadata: [
                     "source": "agentic-loa-run",
+                    // Pages written from the terminal are the person's, not the agent's.
+                    LoaGoals.authorMetadataKey: ProcessInfo.processInfo.userName,
                 ]
             )
 
