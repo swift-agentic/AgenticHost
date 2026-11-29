@@ -1,6 +1,7 @@
 import Agentic
 import AgenticHost
 import AgenticInterfaces
+import AgenticLoa
 import AgenticRuntime
 import Arguments
 import Foundation
@@ -9,7 +10,7 @@ import Readers
 import Terminal
 
 /// Loa goals from the terminal: `agentic loa run <goal>` writes a page (from `--file`) and
-/// runs the goal through the same program the model calls (`loa_program_run`), with the
+/// runs the goal through the same program the model calls (`LoaLang.Programs.Run`), with the
 /// same goal store, so a run here and a run in a conversation share pages and ledger.
 public enum AgenticLoaCommand<
     Application: AgenticApplicationProviding
@@ -98,7 +99,7 @@ public enum AgenticLoaCommand<
                 )
             )
             let record = try await runtime.executeProgram(
-                identifiedBy: ProgramIdentifier(rawValue: "loa_program_run"),
+                identifiedBy: LoaLang.Programs.Run.definition.identifier,
                 input: .object(input),
                 services: .init(
                     program: .init(

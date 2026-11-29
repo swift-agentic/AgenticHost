@@ -194,6 +194,7 @@ let package = Package(
                     package: "Agentic"
                 ),
                 "AgenticHost",
+                .product(name: "AgenticLoa", package: "Agentic"),
                 .product(name: "Readers", package: "Readers"),
                 .product(name: "Writers", package: "Writers"),
                 .product(
