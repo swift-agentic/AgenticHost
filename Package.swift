@@ -56,6 +56,10 @@ let package = Package(
             url: "https://github.com/swift-lco/Writers.git",
             branch: "master"
         ),
+        .package(
+            url: "https://github.com/swift-lco/Readers.git",
+            branch: "master"
+        ),
         .package(url: "https://github.com/swift-lco/Path.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Difference.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Selection.git", branch: "master"),
@@ -190,6 +194,7 @@ let package = Package(
                     package: "Agentic"
                 ),
                 "AgenticHost",
+                .product(name: "Readers", package: "Readers"),
                 .product(name: "Writers", package: "Writers"),
                 .product(
                     name: "Agentic",

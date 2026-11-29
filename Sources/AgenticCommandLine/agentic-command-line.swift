@@ -24,6 +24,7 @@ public extension Agentic {
                 AgenticRunShellCommand<Application>.self,
                 AgenticLogCommand<Application>.self,
                 AgenticIntentsCommand<Application>.self,
+                AgenticLoaCommand<Application>.self,
                 AgenticHostCommand<Application>.self,
                 AgenticFrameModuleCommand<Application>.self,
                 AgenticSettingsModernizeCommand<Application>.self,
