@@ -195,7 +195,8 @@ public struct DesktopView: View {
     // MARK: decisions
 
     /// What the conversation waits on: its interruptions, each with the
-    /// actions it offers and the documents of its step, and a question.
+    /// actions and documents a review offers (AgenticPresentation's rule,
+    /// shared with the terminal), and a question.
     @ViewBuilder
     private func decisions(
         _ conversation: DesktopConversation
@@ -205,10 +206,7 @@ public struct DesktopView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(interruption.title).font(.headline)
                 Text(interruption.summary).textSelection(.enabled)
-                let documents = console.documents.filter {
-                    $0.runID == interruption.runID && $0.stepID == interruption.stepID
-                }
-                ForEach(documents, id: \.id) { document in
+                ForEach(console.reviewDocuments(for: interruption), id: \.id) { document in
                     DisclosureGroup(document.title) {
                         ScrollView {
                             DesktopDocumentView(document: document)
@@ -217,7 +215,7 @@ public struct DesktopView: View {
                     }
                 }
                 HStack {
-                    ForEach(interruption.actions, id: \.self) { action in
+                    ForEach(interruption.offeredActions, id: \.self) { action in
                         Button(action.title) {
                             Task { await model.resolve(interruption, action: action) }
                         }

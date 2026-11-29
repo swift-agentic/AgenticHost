@@ -16,7 +16,7 @@
       "location" : "https://github.com/swift-agentic/AgenticInterfaces.git",
       "state" : {
         "branch" : "master",
-        "revision" : "4634f19c9de7d5f0a639437dbd719f437110c6f1"
+        "revision" : "bd018f7506302ecb6b5334bde1ea515322137450"
       }
     },
     {
@@ -430,7 +430,7 @@
       "location" : "https://github.com/swift-lco/Surface.git",
       "state" : {
         "branch" : "master",
-        "revision" : "598aacfae31c462fb9b981763f35d232c40d5b45"
+        "revision" : "a2f5f64242427be7e7478b5b5162dc91cebb6866"
       }
     },
     {
@@ -493,7 +493,7 @@
       "location" : "https://github.com/swift-lco/Terminal.git",
       "state" : {
         "branch" : "master",
-        "revision" : "3d17bb1b9f554a877cba03f06b7c9ab856731640"
+        "revision" : "04e391ce1bbd577ef961a2ddaa0343b6b921dc84"
       }
     },
     {

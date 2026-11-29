@@ -119,6 +119,8 @@ let package = Package(
         .executableTarget(
             name: "AgenticHostTestFlows",
             dependencies: [
+                // Linked so every test run compiles the macOS interface too.
+                .product(name: "AgenticMacUI", package: "AgenticHost"),
                 .product(
                     name: "AgenticContextWindow",
                     package: "Agentic"
