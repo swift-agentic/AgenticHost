@@ -104,6 +104,7 @@ public enum AgenticLoaCommand<
                 services: .init(
                     program: .init(
                         tools: GovernedProgramToolExecutor(
+                            scope: .host,
                             registry: runtime.tools,
                             policy: .init(autonomyMode: .auto_observe),
                             context: capability,

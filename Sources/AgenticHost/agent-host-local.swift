@@ -1049,6 +1049,7 @@ public extension AgentHost {
             return .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: runtime.tools,
                         policy: .init(
                             autonomyMode: autonomyMode
