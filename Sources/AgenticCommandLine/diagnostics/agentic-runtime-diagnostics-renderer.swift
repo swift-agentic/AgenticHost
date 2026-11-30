@@ -92,6 +92,9 @@ public enum AgenticRuntimeDiagnosticsRenderer {
             for agent in diagnostics.agents {
                 lines.append(
                     "\(agent.identifier.rawValue)  available \(compact(agent.available))  visible \(compact(agent.visible))"
+                        + (agent.exposure.route == .native
+                            ? ""
+                            : "  \(agent.exposure.route.rawValue) \(agent.exposure.entries.map(\.identifier).joined(separator: ", "))")
                 )
             }
         }
