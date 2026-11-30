@@ -1702,7 +1702,9 @@ package actor AgentHostLocalSessionState {
         configuration.declared = refreshesDefinitions ? nil : declared
         // The agent's declaration decides what is granted before the first request.
         if let agent {
-            configuration.grants = try runtime.realizeAgent(identifiedBy: agent).grants
+            let realization = try runtime.realizeAgent(identifiedBy: agent)
+            configuration.grants = realization.grants
+            configuration.exposure = realization.exposure
         }
 
         // Host runs inherit the complete installed capability universe,
