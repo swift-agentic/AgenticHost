@@ -1592,6 +1592,33 @@ package actor AgentHostLocalSessionState {
         waiters.forEach { $0.resume() }
     }
 
+    /// The run's system instructions: the authored ones, then the exposure's, with
+    /// derived parts rendered for `available`. Unchanged when nothing is derived.
+    private func resolvedInstructions(
+        authored: InstructionSnapshot?,
+        system: String?,
+        exposure: AgentCapabilityExposure,
+        available: AgentCapabilitySet
+    ) async throws -> (String?, InstructionSnapshot?) {
+        let base = authored.map { $0.composition ?? Instructions($0.content) }
+            ?? system.map { Instructions($0) }
+            ?? Instructions([])
+        let composition = base + exposure.instructions
+        guard !composition.derived.isEmpty || !exposure.instructions.parts.isEmpty else {
+            return (system, authored)
+        }
+        let references = Set(available.references)
+        let context = CapabilityContext(
+            catalog: runtime.catalog,
+            inspections: runtime.installed.capabilityInspections().filter {
+                references.contains($0.reference)
+            },
+            services: services
+        )
+        let resolved = try await runtime.installed.resolve(composition, in: context)
+        return (resolved.resolved, resolved.snapshot)
+    }
+
     private func admitRun(
         _ submission: AgentHost.Session.Submission
     ) async throws -> (task: Task<AgentExecutor.Result, Error>, runID: String) {
@@ -1604,14 +1631,15 @@ package actor AgentHostLocalSessionState {
             agent: defaultExecution.modelSelection,
             session: execution.modelSelection
         )
-        let system = execution.instructions?.content
+        let authoredSystem = execution.instructions?.content
             ?? execution.system
             ?? defaultExecution.instructions?.content
             ?? defaultExecution.system
-        let instructionSnapshot = execution.instructions
+        let authoredSnapshot = execution.instructions
             ?? execution.system?.instructionSnapshot
             ?? defaultExecution.instructions
             ?? defaultExecution.system?.instructionSnapshot
+        let realization = try agent.map { try runtime.realizeAgent(identifiedBy: $0) }
 
         // Authored capabilities establish initial defaults, not the ceiling
         // for a trusted Host submission. Executable installation remains
@@ -1631,6 +1659,15 @@ package actor AgentHostLocalSessionState {
             )
         ).intersecting(availableCapabilities)
         let visibleCapabilities = selectedVisible
+
+        // The exposure's own instructions (Loa's language and catalog) follow the
+        // agent's; derived parts are rendered for this session's available capabilities.
+        let (system, instructionSnapshot) = try await resolvedInstructions(
+            authored: authoredSnapshot,
+            system: authoredSystem,
+            exposure: realization?.exposure ?? .native,
+            available: availableCapabilities
+        )
         let compactions = await compactionLedger.compactions.count
         let refreshesDefinitions = await refreshesDefinitions(
             model: modelSelection,
@@ -1701,8 +1738,7 @@ package actor AgentHostLocalSessionState {
         configuration.historyPersistenceMode = .checkpointmutation
         configuration.declared = refreshesDefinitions ? nil : declared
         // The agent's declaration decides what is granted before the first request.
-        if let agent {
-            let realization = try runtime.realizeAgent(identifiedBy: agent)
+        if let realization {
             configuration.grants = realization.grants
             configuration.exposure = realization.exposure
         }
@@ -2932,11 +2968,3 @@ private extension StandardMutationPublication {
     }
 }
 
-private extension AgentCapabilitySet {
-    var references: [CapabilityReference] {
-        tools.map(CapabilityReference.tool)
-            + programs.map(CapabilityReference.program)
-            + inferences.map(CapabilityReference.inference)
-            + agents.map(CapabilityReference.agent)
-    }
-}
