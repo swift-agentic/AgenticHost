@@ -1593,12 +1593,13 @@ package actor AgentHostLocalSessionState {
     }
 
     /// The run's system instructions: the authored ones, then the exposure's, with
-    /// derived parts rendered for `available`. Unchanged when nothing is derived.
+    /// derived parts rendered for `available` and `visible`. Unchanged when nothing is derived.
     private func resolvedInstructions(
         authored: InstructionSnapshot?,
         system: String?,
         exposure: AgentCapabilityExposure,
-        available: AgentCapabilitySet
+        available: AgentCapabilitySet,
+        visible: AgentCapabilitySet
     ) async throws -> (String?, InstructionSnapshot?) {
         let base = authored.map { $0.composition ?? Instructions($0.content) }
             ?? system.map { Instructions($0) }
@@ -1610,6 +1611,11 @@ package actor AgentHostLocalSessionState {
         let references = Set(available.references)
         let context = CapabilityContext(
             catalog: runtime.catalog,
+            capabilities: AgentCapabilityState(
+                installed: runtime.installed.capabilities,
+                available: available,
+                visible: visible
+            ),
             inspections: runtime.installed.capabilityInspections().filter {
                 references.contains($0.reference)
             },
@@ -1666,7 +1672,8 @@ package actor AgentHostLocalSessionState {
             authored: authoredSnapshot,
             system: authoredSystem,
             exposure: realization?.exposure ?? .native,
-            available: availableCapabilities
+            available: availableCapabilities,
+            visible: visibleCapabilities
         )
         let compactions = await compactionLedger.compactions.count
         let refreshesDefinitions = await refreshesDefinitions(

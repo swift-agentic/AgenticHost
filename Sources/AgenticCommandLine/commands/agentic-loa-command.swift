@@ -180,7 +180,7 @@ public struct AgenticLoaRunOptions:
 
         @Opt(
             "page",
-            help: "The page the file holds, checked against the name it declares."
+            help: "The page to run (with --file: the page it holds). Only that page runs; earlier pages' bindings come from their last runs. Without it the whole goal runs."
         )
         public var page: String?
 
