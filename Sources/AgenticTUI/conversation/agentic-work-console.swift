@@ -48,6 +48,8 @@ import Surface
     private let capabilities: AgentHost.Capabilities
     private let workspace: String
     private let voiceInput: (any VoiceInputProvider)?
+    /// Live views for structured attachments, from the application.
+    private let interactiveViews: (any AgenticInteractiveViewProviding)?
     private let keyConfiguration: AgenticConversationKeyConfiguration
     private var conversations: [Conversation] = []
     private var view: View = .dashboard
@@ -77,6 +79,7 @@ import Surface
         capabilities: AgentHost.Capabilities,
         workspace: String,
         voiceInput: (any VoiceInputProvider)? = nil,
+        interactiveViews: (any AgenticInteractiveViewProviding)? = nil,
         keyConfiguration: AgenticConversationKeyConfiguration = .init()
     ) {
         self.runtime = runtime
@@ -84,6 +87,7 @@ import Surface
         self.capabilities = capabilities
         self.workspace = workspace
         self.voiceInput = voiceInput
+        self.interactiveViews = interactiveViews
         self.keyConfiguration = keyConfiguration
     }
 
@@ -142,6 +146,7 @@ import Surface
             keyConfiguration: keyConfiguration
         )
         control.hostCommands = AgenticConsoleCommands.catalog.names
+        control.interactiveViews = interactiveViews
         let pathScopes = session.pathScopes
         let workspaceCompleter = AgenticWorkspaceCommand.completer(
             directory: session.workingDirectory,
@@ -313,6 +318,7 @@ import Surface
             capabilities: capabilities,
             workspace: workspacePath,
             voiceInput: voiceInput,
+            interactiveViews: Application.hostInteractiveViews,
             initialAgent: primary,
             initialSessionID: sessionID,
             selectAgentOnEntry: startConversation && primary == nil
@@ -341,6 +347,7 @@ import Surface
         capabilities: AgentHost.Capabilities,
         workspace: String,
         voiceInput: (any VoiceInputProvider)?,
+        interactiveViews: (any AgenticInteractiveViewProviding)? = nil,
         initialAgent: AgentIdentifier? = nil,
         initialSessionID: String? = nil,
         selectAgentOnEntry: Bool = false
@@ -350,7 +357,8 @@ import Surface
             service: service,
             capabilities: capabilities,
             workspace: workspace,
-            voiceInput: voiceInput
+            voiceInput: voiceInput,
+            interactiveViews: interactiveViews
         )
         if let initialAgent {
             try await console.create(agent: initialAgent, sessionID: initialSessionID)
