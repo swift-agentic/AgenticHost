@@ -268,25 +268,28 @@ public enum AgenticHostCommand<
             )
         }
 
+        /// Resolved at the first recorded decision, so a launch that decides
+        /// nothing creates no session.
         static func approvalStore(
             sessionID: String
-        ) -> (any AgentApprovalEventStore)? {
-            let bootstrap = Agentic.RuntimeBootstrapAPI()
+        ) -> any AgentApprovalEventStore {
+            AgenticLazyApprovalEventStore(
+                resolve: {
+                    let bootstrap = Agentic.RuntimeBootstrapAPI()
 
-            do {
-                return try bootstrap.stores(
-                    for: try bootstrap.environment(),
-                    sessionID: sessionID
-                ).approvalEventStore
-            } catch {
-                // Standard output carries only MCP frames.
-                fputs(
-                    "agentic mcp: approvals are not recorded: \(error.localizedDescription)\n",
-                    stderr
-                )
-
-                return nil
-            }
+                    return try bootstrap.stores(
+                        for: try bootstrap.environment(),
+                        sessionID: sessionID
+                    ).approvalEventStore
+                },
+                onFailure: { error in
+                    // Standard output carries only MCP frames.
+                    fputs(
+                        "agentic mcp: approvals are not recorded: \(error.localizedDescription)\n",
+                        stderr
+                    )
+                }
+            )
         }
     }
 }

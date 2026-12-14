@@ -77,6 +77,11 @@ public struct AgenticMCPToolProvider:
                     input: .object(arguments)
                 )
             )
+        } catch AgenticHostApprovalError.stoppedRun {
+            return .text(
+                "The approval was dismissed in the client; the call did not run.",
+                isError: true
+            )
         } catch {
             return .text(
                 "Agentic refused or failed the call: \(error.localizedDescription)",
