@@ -457,7 +457,7 @@ public extension AgentHost {
             }
             let publication = try await coordinator.publish(
                 submissions: ids,
-                context: workspace?.publicationContext ?? .init()
+                context: .publishing(in: workspace)
             )
             coordinatedReviews.removeAll()
             if let publication {
@@ -519,7 +519,7 @@ public extension AgentHost {
             guard !approved.isEmpty,
                   let publication = try await coordinator.publish(
                       submissions: approved,
-                      context: workspace?.publicationContext ?? .init()
+                      context: .publishing(in: workspace)
                   )
             else {
                 return nil
@@ -2227,10 +2227,9 @@ package actor AgentHostLocalSessionState {
             publication: { [weak self] submission in
                 // Authorized again entry by entry as it applies, against the
                 // session's workspace as it is now.
-                let context = await self?.workspace?.publicationContext ?? .init()
                 let published = try await coordinator.publish(
                     submissions: [submission],
-                    context: context
+                    context: .publishing(in: await self?.workspace)
                 )
                 if let published {
                     await self?.recordPublished(published, run: runID)
