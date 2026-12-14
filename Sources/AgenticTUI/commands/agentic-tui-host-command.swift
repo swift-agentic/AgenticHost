@@ -3,7 +3,7 @@ import AgenticCommandLine
 import AgenticRuntime
 import Arguments
 
-/// Interactive host command group; headless manifest and bridge reuse their
+/// Interactive host command group; headless manifest, bridge and mcp reuse their
 /// original command implementations and authorization contracts.
 public enum AgenticTUIHostCommand<
     Application: AgenticApplicationProviding
@@ -17,6 +17,7 @@ public enum AgenticTUIHostCommand<
             Help.self,
             AgenticHostCommand<Application>.Manifest.self,
             AgenticHostCommand<Application>.Bridge.self,
+            AgenticHostCommand<Application>.MCPServe.self,
         ]
     }
 
