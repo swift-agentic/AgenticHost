@@ -5,6 +5,8 @@ import AgenticRuntime
 import Arguments
 import Clipboard
 import Foundation
+import JSONRPC
+import MCP
 import Terminal
 
 public enum AgenticHostCommand<
@@ -25,6 +27,7 @@ public enum AgenticHostCommand<
             Help.self,
             Manifest.self,
             Bridge.self,
+            MCPServe.self,
         ]
     }
 
@@ -204,6 +207,86 @@ public enum AgenticHostCommand<
                         copiedToClipboard: true
                     )
             )
+        }
+    }
+
+    /// Serves the installed tools over MCP on standard input and output.
+    /// Approvals are asked through the client's elicitation dialog; a client
+    /// without it gets observe-only behaviour (anything needing approval is denied).
+    public enum MCPServe:
+        ParsedArgumentCommand
+    {
+        public typealias Options =
+            AgenticRuntimeHostMCPOptions
+
+        public static var name: String {
+            "mcp"
+        }
+
+        public static func run(
+            _ options: Options,
+            invocation: ParsedInvocation
+        ) async throws {
+            _ = invocation
+
+            let sessionID = options.sessionID
+                ?? "mcp-" + UUID().uuidString.prefix(8).lowercased()
+            let runtime = try await AgenticHostCommand<Application>
+                .runtime()
+            let host = try runtime.host(
+                workspace: options.workspace,
+                sessionID: sessionID,
+                services: try AgenticSessionServices.resolve(
+                    Application.self,
+                    sessionID: sessionID
+                )
+            )
+
+            let server = MCPServer(
+                info: .init(
+                    name: "agentic",
+                    version: "1",
+                    title: "Agentic"
+                ),
+                instructions: """
+                Agentic's domain tools. Every call passes Agentic's own gate \
+                (preflight, policy, approval); calls that need approval ask \
+                the user through an elicitation dialog and are denied when \
+                it is refused or unavailable.
+                """,
+                tools: AgenticMCPToolProvider(
+                    host: host,
+                    domains: options.domains,
+                    approvals: approvalStore(
+                        sessionID: sessionID
+                    )
+                )
+            )
+
+            try await server.run(
+                transport: StandardIOTransport()
+            )
+        }
+
+        static func approvalStore(
+            sessionID: String
+        ) -> (any AgentApprovalEventStore)? {
+            let bootstrap = Agentic.RuntimeBootstrapAPI()
+
+            do {
+                return try bootstrap.stores(
+                    for: try bootstrap.environment(),
+                    sessionID: sessionID
+                ).approvalEventStore
+            } catch {
+                // Standard output carries only MCP frames.
+                fputs(
+                    "agentic mcp: approvals are not recorded: \(error.localizedDescription)\n",
+                    stderr
+                )
+
+                return nil
+            }
         }
     }
 }

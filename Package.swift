@@ -128,6 +128,10 @@ let package = Package(
             url: "https://github.com/swift-langs/Parsers.git",
             branch: "master"
         ),
+        .package(
+            url: "https://github.com/swift-agentic/MCP.git",
+            branch: "master"
+        ),
     ],
     targets: [
         .target(
@@ -180,11 +184,15 @@ let package = Package(
                 .product(name: "Path", package: "Path"),
                 .product(name: "PathParsing", package: "Path"),
                 .product(name: "Selection", package: "Selection"),
+                .product(name: "MCP", package: "MCP"),
+                .product(name: "JSONRPC", package: "MCP"),
             ]
         ),
         .target(
             name: "AgenticCommandLine",
             dependencies: [
+                .product(name: "MCP", package: "MCP"),
+                .product(name: "JSONRPC", package: "MCP"),
                 .product(
                     name: "AgenticIntents",
                     package: "Agentic"

@@ -100,7 +100,7 @@ public enum AgenticToolHostError:
     }
 }
 
-public struct AgenticToolHost {
+public struct AgenticToolHost: Sendable {
     public let registry: ToolRegistry
     public let tools: ToolExecutor
     public let workspace: WorkspaceContext?
@@ -122,6 +122,28 @@ public struct AgenticToolHost {
         self.workspace = workspace
         self.sessionID = sessionID
         self.approvalHandler = approvalHandler
+    }
+
+    private init(
+        copying host: AgenticToolHost,
+        approvalHandler: (any ToolApprovalHandler)?
+    ) {
+        self.registry = host.registry
+        self.tools = host.tools
+        self.workspace = host.workspace
+        self.sessionID = host.sessionID
+        self.approvalHandler = approvalHandler
+    }
+
+    /// The same host, with another approval handler: for frontends that ask
+    /// per connection or per call (an MCP client) rather than per process.
+    public func approving(
+        with approvalHandler: (any ToolApprovalHandler)?
+    ) -> AgenticToolHost {
+        .init(
+            copying: self,
+            approvalHandler: approvalHandler
+        )
     }
 
     public func execute(
