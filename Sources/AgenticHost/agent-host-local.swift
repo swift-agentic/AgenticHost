@@ -455,7 +455,10 @@ public extension AgentHost {
                 .isSuperset(of: ids) else {
                 throw Failure.mutationWorkersActive
             }
-            let publication = try await coordinator.publish(submissions: ids)
+            let publication = try await coordinator.publish(
+                submissions: ids,
+                context: workspace?.publicationContext ?? .init()
+            )
             coordinatedReviews.removeAll()
             if let publication {
                 for state in sessionsByID.values {
@@ -514,7 +517,10 @@ public extension AgentHost {
                 try await state.discardReviewedMutations(denied)
             }
             guard !approved.isEmpty,
-                  let publication = try await coordinator.publish(submissions: approved)
+                  let publication = try await coordinator.publish(
+                      submissions: approved,
+                      context: workspace?.publicationContext ?? .init()
+                  )
             else {
                 return nil
             }
@@ -2219,7 +2225,13 @@ package actor AgentHostLocalSessionState {
         .init(
             participant: participant,
             publication: { [weak self] submission in
-                let published = try await coordinator.publish(submissions: [submission])
+                // Authorized again entry by entry as it applies, against the
+                // session's workspace as it is now.
+                let context = await self?.workspace?.publicationContext ?? .init()
+                let published = try await coordinator.publish(
+                    submissions: [submission],
+                    context: context
+                )
                 if let published {
                     await self?.recordPublished(published, run: runID)
                 }
