@@ -15,8 +15,6 @@ import Primitives
 public struct AgenticMCPApprovalChooser:
     AgenticApprovalChoosing
 {
-    public static let decisionField = "decision"
-
     public let session: MCPServerSession
     public let sessionID: String?
     public let approvals: (any AgentApprovalEventStore)?
@@ -55,11 +53,11 @@ public struct AgenticMCPApprovalChooser:
         let summary: String
 
         switch answer.action {
-        case .accept where answer.content[Self.decisionField] == .string("approve"):
+        case .accept:
             action = .approve
             summary = "Approved through MCP elicitation."
 
-        case .accept, .decline:
+        case .decline:
             action = .deny
             summary = "Denied through MCP elicitation."
 
@@ -79,20 +77,11 @@ public struct AgenticMCPApprovalChooser:
 }
 
 public extension AgenticMCPApprovalChooser {
-    /// One required choice with no default: accepting the form is not enough,
-    /// the person picks approve or deny.
+    /// No fields: the client's own Accept / Decline is the decision, in one step.
     static var schema: JSONValue {
         .object([
             "type": .string("object"),
-            "properties": .object([
-                decisionField: .object([
-                    "type": .string("string"),
-                    "title": .string("Decision"),
-                    "enum": .array([.string("approve"), .string("deny")]),
-                    "enumNames": .array([.string("Approve this call"), .string("Deny")]),
-                ]),
-            ]),
-            "required": .array([.string(decisionField)]),
+            "properties": .object([:]),
         ])
     }
 
@@ -122,6 +111,10 @@ public extension AgenticMCPApprovalChooser {
                 "Arguments: " + arguments(input)
             )
         }
+
+        lines.append(
+            "Accept runs it; Decline refuses it."
+        )
 
         return lines
             .filter { !$0.isEmpty }
