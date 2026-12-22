@@ -186,6 +186,7 @@ let package = Package(
                 .product(name: "Selection", package: "Selection"),
                 .product(name: "MCP", package: "MCP"),
                 .product(name: "JSONRPC", package: "MCP"),
+                .product(name: "Difference", package: "Difference"),
             ]
         ),
         .target(

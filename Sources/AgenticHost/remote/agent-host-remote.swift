@@ -251,6 +251,18 @@ public extension AgentHost.Remote {
         try await call(.presences, Wire.Nothing())
     }
 
+    /// The host's staged and unreviewed changes as marks on files.
+    func changeMarks(
+        session: AgentHost.Session.ID? = nil
+    ) async throws -> [AgentHost.ChangeMark] {
+        try await call(.changeMarks, Wire.Marks(session: session))
+    }
+
+    /// What the host's sessions wait on the owner for.
+    func waiting() async throws -> [AgentHost.Waiting] {
+        try await call(.waiting, Wire.Nothing())
+    }
+
     func sessions() async throws -> [AgentHost.Session.Summary] {
         try await call(.sessions, Wire.Nothing())
     }

@@ -363,6 +363,42 @@ private extension AgentHost.SocketServer {
         case .presences:
             return try box(await presences.all)
 
+        case .changeMarks:
+            return try box(
+                AgentHost.ChangeMark.marks(
+                    of: try await service.reviewCoordinatedMutations(
+                        session: arguments(Wire.Marks.self).session,
+                        includingPublished: true
+                    )
+                )
+            )
+
+        case .waiting:
+            return try box(AgentHost.Waiting.waiting(in: try await service.sessions()))
+
+        case .answer:
+            let answer = try arguments(Wire.Answer.self)
+            guard let request = try await service.sessions()
+                .first(where: { $0.id == answer.session })?.interaction,
+                request.id == answer.request,
+                request.kind == .approval
+            else {
+                throw JSONRPCError(
+                    code: -32000,
+                    message: "That approval is no longer waiting."
+                )
+            }
+            // `resume` returns when the run settles; the answer does not wait for that.
+            Task {
+                _ = try? await service.resume(
+                    .init(
+                        request: request,
+                        resolution: .approval(answer.approve ? .approved : .denied)
+                    )
+                )
+            }
+            return try box(nothing)
+
         case .resolveModel:
             return try box(
                 try await service.resolveModel(for: arguments(Wire.ResolveModel.self).agent)

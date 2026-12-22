@@ -22,6 +22,7 @@ public enum AgenticTUIHostCommand<
             Serve.self,
             Status.self,
             Changes.self,
+            PathCommand.self,
             AgenticHostCommand<Application>.Manifest.self,
             AgenticHostCommand<Application>.Bridge.self,
             AgenticHostCommand<Application>.MCPServe.self,
@@ -189,6 +190,31 @@ public enum AgenticTUIHostCommand<
                 return
             }
             print(String(decoding: try encoder.encode(review), as: UTF8.self))
+        }
+    }
+
+    /// Where this workspace's host listens, whether or not one is serving:
+    /// what an editor connects to.
+    public enum PathCommand:
+        ParsedArgumentCommand
+    {
+        public typealias Options = HostOptions
+
+        public static var name: String {
+            "path"
+        }
+
+        public static func run(
+            _ options: Options,
+            invocation: ParsedInvocation
+        ) async throws {
+            _ = invocation
+            print(
+                AgentHost.SocketPath.path(
+                    home: AgentHomeLocator().resolveHome(),
+                    workspace: try AgenticViews.root(options)
+                )
+            )
         }
     }
 

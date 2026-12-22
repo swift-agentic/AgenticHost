@@ -45,6 +45,12 @@ enum AgentHostWire {
         case present = "host/present"
         /// Not of `AgentHost.Service`: what every connection is showing.
         case presences = "host/presences"
+        /// Not of `AgentHost.Service`: the review as marks on files.
+        case changeMarks = "host/changeMarks"
+        /// Not of `AgentHost.Service`: what the sessions wait on the owner for.
+        case waiting = "host/waiting"
+        /// Not of `AgentHost.Service`: approves or denies a waiting approval.
+        case answer = "host/answer"
     }
 
     /// Server to client, for a subscription the client opened.
@@ -138,6 +144,16 @@ enum AgentHostWire {
         var session: AgentHost.Session.ID?
         /// What kind of view it is: `chat`, `changes`, `activity`, `loa`, an editor.
         var view: String
+    }
+
+    struct Marks: Codable {
+        var session: AgentHost.Session.ID?
+    }
+
+    struct Answer: Codable {
+        var session: AgentHost.Session.ID
+        var request: String
+        var approve: Bool
     }
 
     struct ResolveModel: Codable {
