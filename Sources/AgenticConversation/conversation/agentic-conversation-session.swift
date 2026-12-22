@@ -1672,17 +1672,22 @@ public actor AgenticConversationSession {
         let sessionID = AgentHost.Session.ID(
             baseSessionID
         )
-        _ = try await service.start(
-            .init(
-                id: sessionID,
-                title: "Conversation",
-                agent: primaryAgent?.identifier,
-                metadata: [
-                    "source": "agentic-command-line",
-                    "workspace": workspace,
-                ]
+        // A serving host may already hold the session, started by another
+        // view of it: then this one joins it.
+        let held = ((try? await service.sessions()) ?? []).contains { $0.id == sessionID }
+        if !held {
+            _ = try await service.start(
+                .init(
+                    id: sessionID,
+                    title: "Conversation",
+                    agent: primaryAgent?.identifier,
+                    metadata: [
+                        "source": "agentic-command-line",
+                        "workspace": workspace,
+                    ]
+                )
             )
-        )
+        }
         let stream = service.observeState(
             sessionID
         )

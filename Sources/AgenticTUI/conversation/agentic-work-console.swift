@@ -178,6 +178,8 @@ import Surface
         case duplicateSession(String)
         case unknownSession(String)
         case noInstalledAgents
+        /// `--attach` found no host serving the workspace.
+        case noHost(workspace: String, reason: String)
         case closingSession(String)
     }
 
@@ -284,34 +286,31 @@ import Surface
         voiceInput: (any VoiceInputProvider)?,
         startConversation: Bool,
         preferredAgent: AgentIdentifier? = nil,
-        sessionID: String? = nil
+        sessionID: String? = nil,
+        attach: Bool = false
     ) async throws {
         let runtime = try await AgenticRuntime.resolve(application)
-        let workspace = try AgenticRuntimeWorkspace.resolve(configuration)
-        // Render the resolved workspace's absolute root path (never the raw
-        // configuration string) so a "." launch renders an explicit path.
-        let workspacePath = workspace
-            .root(identifier: workspace.defaultRootIdentifier ?? workspace.roots[0].id)
-            .map(\.rootPath)
-            ?? configuration.path
-        let serviceFactory = AgenticSessionServices.Factory(Application.self)
-        let home = AgentHomeLocator().resolveHome()
-        let service: any AgentHost.Service = AgentHost.Local(
+        let (local, workspacePath) = try localService(
+            application,
             runtime: runtime,
-            workspace: workspace,
-            mutations: .coordinated(StandardMutationCoordinator()),
-            logs: try .home(home),
-            publication: try home.settings().mutations.publication,
-            workers: try home.settings().mutations.workers,
-            tasks: .home(home),
-            intents: .home(home),
-            pathSettings: {
-                .init(paths: try home.settings().paths, scopes: try home.pathScopes())
-            },
-            services: { sessionID in
-                try serviceFactory.resolve(sessionID: sessionID.rawValue)
-            }
+            workspace: configuration
         )
+        // Attached, the sessions are the serving host's: this process only
+        // shows them. The runtime here names agents and their instructions.
+        let service: any AgentHost.Service
+        if attach {
+            let path = AgentHost.SocketPath.path(
+                home: AgentHomeLocator().resolveHome(),
+                workspace: workspacePath
+            )
+            do {
+                service = try AgentHost.Remote(path: path)
+            } catch {
+                throw Failure.noHost(workspace: workspacePath, reason: error.localizedDescription)
+            }
+        } else {
+            service = local()
+        }
         let capabilities = try await service.capabilities()
         let primary = startConversation
             ? try entryAgent(runtime: runtime, explicit: preferredAgent)
@@ -327,6 +326,44 @@ import Surface
             initialSessionID: sessionID,
             selectAgentOnEntry: startConversation && primary == nil
         )
+    }
+
+    /// The in-process host of a workspace, and the workspace's absolute root
+    /// path. The console runs it itself; `agentic host serve` offers the
+    /// same host to attached consoles.
+    package static func localService<Application: AgenticApplicationProviding>(
+        _ application: Application.Type,
+        runtime: AgenticRuntime,
+        workspace configuration: AgenticRuntimeWorkspaceConfiguration
+    ) throws -> (service: @Sendable () -> any AgentHost.Service, workspace: String) {
+        let workspace = try AgenticRuntimeWorkspace.resolve(configuration)
+        // Render the resolved workspace's absolute root path (never the raw
+        // configuration string) so a "." launch renders an explicit path.
+        let workspacePath = workspace
+            .root(identifier: workspace.defaultRootIdentifier ?? workspace.roots[0].id)
+            .map(\.rootPath)
+            ?? configuration.path
+        let serviceFactory = AgenticSessionServices.Factory(Application.self)
+        let home = AgentHomeLocator().resolveHome()
+        let logs = try Run.Log.Store.home(home)
+        let publication = try home.settings().mutations.publication
+        let workers = try home.settings().mutations.workers
+        return ({ AgentHost.Local(
+            runtime: runtime,
+            workspace: workspace,
+            mutations: .coordinated(StandardMutationCoordinator()),
+            logs: logs,
+            publication: publication,
+            workers: workers,
+            tasks: .home(home),
+            intents: .home(home),
+            pathSettings: {
+                .init(paths: try home.settings().paths, scopes: try home.pathScopes())
+            },
+            services: { sessionID in
+                try serviceFactory.resolve(sessionID: sessionID.rawValue)
+            }
+        ) }, workspacePath)
     }
 
     /// A shortcut must not silently bind a conversation to an unrelated Agent.
@@ -1222,3 +1259,13 @@ extension AgenticWorkConsole {
     }
 }
 
+extension AgenticWorkConsole.Failure: LocalizedError {
+    package var errorDescription: String? {
+        switch self {
+        case .noHost(let workspace, let reason):
+            "No host is serving \(workspace) (\(reason)) Start one there with `agentic host serve`."
+        case .duplicateSession, .unknownSession, .noInstalledAgents, .closingSession:
+            nil
+        }
+    }
+}

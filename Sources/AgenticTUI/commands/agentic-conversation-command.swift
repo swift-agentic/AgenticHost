@@ -24,7 +24,8 @@ public enum AgenticConversationCommand<
             voiceInput: Application.hostVoiceInputProvider,
             startConversation: true,
             preferredAgent: options.agent,
-            sessionID: options.sessionID
+            sessionID: options.sessionID,
+            attach: options.attach
         )
     }
 }
@@ -34,6 +35,7 @@ public struct ConversationOptions: Sendable, ArgumentParsed {
     public let workspace: AgenticRuntimeWorkspaceConfiguration
     public let sessionID: String?
     public let agent: AgentIdentifier?
+    public let attach: Bool
 
     public init(arguments: Payload) throws {
         self.workspace = try arguments.workspace.configuration()
@@ -41,6 +43,7 @@ public struct ConversationOptions: Sendable, ArgumentParsed {
         self.sessionID = session.flatMap { $0.isEmpty ? nil : $0 }
         let agent = arguments.agent?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.agent = agent.flatMap { $0.isEmpty ? nil : AgentIdentifier(rawValue: $0) }
+        self.attach = arguments.attach
     }
 
     public struct Payload: ArgumentGroup {
@@ -52,6 +55,12 @@ public struct ConversationOptions: Sendable, ArgumentParsed {
 
         @Opt("agent", help: "Installed primary Agent identifier. Defaults to the application's launch Agent, else the only installed Agent.")
         public var agent: String?
+
+        @Flag(
+            "attach",
+            help: "Use the host that `agentic host serve` runs for this workspace instead of hosting the conversation in this process. With --session, joins that session."
+        )
+        public var attach: Bool
 
         public init() {}
     }

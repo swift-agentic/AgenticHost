@@ -1,0 +1,177 @@
+import Agentic
+import AgenticConfiguration
+import AgenticRuntime
+import Foundation
+import Primitives
+import Writers
+
+/// What `AgentHost.Service` looks like on a connection: one JSON-RPC method
+/// per protocol method, its arguments as one object, its result in a box.
+/// `AgentHost.SocketServer` answers these; `AgentHost.Remote` sends them.
+enum AgentHostWire {
+    enum Method: String, CaseIterable {
+        case sessions = "host/sessions"
+        case delegatedSessions = "host/delegatedSessions"
+        case delegatedWorkers = "host/delegatedWorkers"
+        case interruptWorker = "host/interruptWorker"
+        case resumeWorker = "host/resumeWorker"
+        case continueAfterWorkerInterruption = "host/continueAfterWorkerInterruption"
+        case withdrawWorkerMutations = "host/withdrawWorkerMutations"
+        case reviewCoordinatedMutations = "host/reviewCoordinatedMutations"
+        case publishCoordinatedMutations = "host/publishCoordinatedMutations"
+        case decideCoordinatedMutations = "host/decideCoordinatedMutations"
+        case workspace = "host/workspace"
+        case changeWorkspace = "host/changeWorkspace"
+        case operatorTrace = "host/operatorTrace"
+        case compact = "host/compact"
+        case refreshDefinitions = "host/refreshDefinitions"
+        case unreviewedChanges = "host/unreviewedChanges"
+        case steer = "host/steer"
+        case start = "host/start"
+        case submit = "host/submit"
+        case invokeProgram = "host/invokeProgram"
+        case invokeInference = "host/invokeInference"
+        case resumeProgram = "host/resumeProgram"
+        case observe = "host/observe"
+        case observeState = "host/observeState"
+        case unobserve = "host/unobserve"
+        case resume = "host/resume"
+        case interrupt = "host/interrupt"
+        case cancel = "host/cancel"
+        case transcript = "host/transcript"
+        case capabilities = "host/capabilities"
+        case resolveModel = "host/resolveModel"
+    }
+
+    /// Server to client, for a subscription the client opened.
+    enum Notification: String {
+        /// One element of an `observe` or `observeState` stream.
+        case element = "host/element"
+        /// The stream ended, with the failure's description if it failed.
+        case end = "host/end"
+    }
+
+    /// A result. An absent `value` is nil, so optional results and results
+    /// of nothing need no top-level JSON null.
+    struct Box<Value: Codable>: Codable {
+        var value: Value?
+    }
+
+    struct Nothing: Codable {}
+
+    struct SessionOnly: Codable {
+        var session: AgentHost.Session.ID
+    }
+
+    struct Worker: Codable {
+        var session: AgentHost.Session.ID
+        var workerID: String
+        var mode: Run.Interruption.Mode?
+        var reason: String?
+        var resolution: Run.Interaction.Resolution?
+    }
+
+    struct Review: Codable {
+        var session: AgentHost.Session.ID?
+        var includingPublished: Bool
+    }
+
+    struct Publish: Codable {
+        var reviewID: UUID
+        var decision: ApprovalDecision
+    }
+
+    /// The decisions as a list: a dictionary keyed by UUID does not encode
+    /// as a JSON object.
+    struct Decide: Codable {
+        struct Decision: Codable {
+            var submission: UUID
+            var decision: ApprovalDecision
+        }
+
+        var reviewID: UUID
+        var decisions: [Decision]
+    }
+
+    struct ChangeWorkspace: Codable {
+        var session: AgentHost.Session.ID
+        var change: AgentHost.WorkspaceChange
+        var command: String
+    }
+
+    struct Trace: Codable {
+        var session: AgentHost.Session.ID
+        var index: Int
+    }
+
+    struct Steer: Codable {
+        var session: AgentHost.Session.ID
+        var text: String
+    }
+
+    struct Subscribe: Codable {
+        var session: AgentHost.Session.ID
+        /// Chosen by the client, so it listens before the first element.
+        var subscription: String
+    }
+
+    struct Unsubscribe: Codable {
+        var subscription: String
+    }
+
+    struct Element: Codable {
+        var subscription: String
+        var element: JSONValue
+    }
+
+    struct End: Codable {
+        var subscription: String
+        var failure: String?
+    }
+
+    struct ResolveModel: Codable {
+        var agent: AgentIdentifier?
+    }
+
+    static func value<Value: Encodable>(
+        _ value: Value
+    ) throws -> JSONValue {
+        try JSONDecoder().decode(
+            JSONValue.self,
+            from: JSONEncoder().encode(value)
+        )
+    }
+
+    static func decode<Value: Decodable>(
+        _ type: Value.Type,
+        from value: JSONValue?
+    ) throws -> Value {
+        try JSONDecoder().decode(
+            type,
+            from: JSONEncoder().encode(value ?? .object([:]))
+        )
+    }
+}
+
+public extension AgentHost {
+    /// Where the host of a workspace listens: one socket per workspace under
+    /// the home's `hosts/`, named by the workspace's path.
+    enum SocketPath {
+        public static func path(
+            home: AgentHome,
+            workspace: String
+        ) -> String {
+            // FNV-1a: stable across runs and platforms, unlike `Hasher`.
+            var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+            for byte in URL(fileURLWithPath: workspace).standardizedFileURL.path.utf8 {
+                hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3
+            }
+            let name = String(hash, radix: 16)
+
+            return home.root
+                .appendingPathComponent("hosts", isDirectory: true)
+                .appendingPathComponent(name + ".sock")
+                .path
+        }
+    }
+}
