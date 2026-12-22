@@ -31,6 +31,7 @@ public extension AgentHost {
         private let logs: Run.Log.Store?
         private let publication: AgenticSettings.Mutations.Publication
         private let workerPublication: AgenticSettings.Mutations.Workers
+        private let review: AgenticSettings.Mutations.Review
         private let serviceFactory: @Sendable (Session.ID) throws -> CapabilityServices
         // Durable task graph shared by every session; nil leaves task tools unavailable.
         private let tasks: AgentTaskManager?
@@ -62,6 +63,7 @@ public extension AgentHost {
             logs: Run.Log.Store? = nil,
             publication: AgenticSettings.Mutations.Publication = .approval,
             workers: AgenticSettings.Mutations.Workers = .publish,
+            review: AgenticSettings.Mutations.Review = .required,
             tasks: AgentTaskManager? = nil,
             intents: Intents.Manager? = nil,
             pathSettings: @escaping @Sendable () throws -> PathSettings = { .init() },
@@ -76,6 +78,7 @@ public extension AgentHost {
             self.logs = logs
             self.publication = publication
             self.workerPublication = workers
+            self.review = review
             self.tasks = tasks
             self.intents = intents
             self.serviceFactory = services
@@ -653,6 +656,7 @@ public extension AgentHost {
                 log: log,
                 publication: publication,
                 workers: workerPublication,
+                review: review,
                 pathSettings: pathSettings,
                 eventSink: .init(
                     session: sessionID,
@@ -1217,6 +1221,7 @@ package actor AgentHostLocalSessionState {
     let log: Run.Log?
     private let publication: AgenticSettings.Mutations.Publication
     private let workerPublication: AgenticSettings.Mutations.Workers
+    private let review: AgenticSettings.Mutations.Review
     /// Changes written to disk and not yet reviewed, oldest first. Review
     /// keeps or rolls them back; nothing leaves this list on its own.
     var unreviewedPublications: [StandardMutationPublication] = []
@@ -1298,6 +1303,7 @@ package actor AgentHostLocalSessionState {
         log: Run.Log?,
         publication: AgenticSettings.Mutations.Publication,
         workers: AgenticSettings.Mutations.Workers,
+        review: AgenticSettings.Mutations.Review,
         pathSettings: @escaping @Sendable () throws -> AgentHost.PathSettings,
         eventSink: AgentHostLocalRunEventSink,
         stateSink: AgentHostLocalRunStateSink
@@ -1324,6 +1330,7 @@ package actor AgentHostLocalSessionState {
         self.log = log
         self.publication = publication
         self.workerPublication = workers
+        self.review = review
         self.eventSink = eventSink
         self.stateSink = stateSink
         self.transcript = []
@@ -2214,7 +2221,8 @@ package actor AgentHostLocalSessionState {
         run: String?,
         reviewed: Bool = false
     ) async {
-        if !reviewed {
+        // With `mutations.review = .none` a written change is kept as it is.
+        if !reviewed, review == .required {
             unreviewedPublications.append(publication)
         }
         _ = try? await log?.append(

@@ -366,6 +366,7 @@ import Surface
         let logs = try Run.Log.Store.home(home)
         let publication = try home.settings().mutations.publication
         let workers = try home.settings().mutations.workers
+        let review = try home.settings().mutations.review
         return ({ AgentHost.Local(
             runtime: runtime,
             workspace: workspace,
@@ -373,6 +374,7 @@ import Surface
             logs: logs,
             publication: publication,
             workers: workers,
+            review: review,
             tasks: .home(home),
             intents: .home(home),
             pathSettings: {
