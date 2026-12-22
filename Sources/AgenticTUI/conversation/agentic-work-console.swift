@@ -331,7 +331,7 @@ import Surface
     /// The in-process host of a workspace, and the workspace's absolute root
     /// path. The console runs it itself; `agentic host serve` offers the
     /// same host to attached consoles.
-    package static func localService<Application: AgenticApplicationProviding>(
+    package nonisolated static func localService<Application: AgenticApplicationProviding>(
         _ application: Application.Type,
         runtime: AgenticRuntime,
         workspace configuration: AgenticRuntimeWorkspaceConfiguration
