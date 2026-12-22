@@ -137,6 +137,10 @@ import Surface
             primaryAgent: realization,
             textRendering: TerminalConversationTextRendering()
         )
+        // A named session may already have a log: continue it.
+        if sessionID != nil {
+            try await session.restore()
+        }
         await session.setVoiceAvailability(
             await voiceInput?.availability() ?? .unconfigured
         )
@@ -390,6 +394,7 @@ import Surface
         var progressActive = false
         var status = AgenticProgramStatus(stream: stream)
         var attended = false
+        var resume = AgenticProgramResume(stream: stream)
         defer { status.clear() }
         var renderer = TerminalFrameRenderer(stream: stream)
         while true {
@@ -403,6 +408,16 @@ import Surface
                 settled: progressActive && !currentlyActive,
                 attended: attended
             )
+            // The conversation on screen, once something was said in it.
+            if case .conversation(let id) = view,
+               let open = conversations.first(where: { $0.id == id }),
+               !open.control.snapshot.messages.isEmpty {
+                resume.update(
+                    session: open.id,
+                    agent: open.agent.rawValue,
+                    directory: workspace
+                )
+            }
             if currentlyActive != progressActive {
                 progressActive = currentlyActive
                 if currentlyActive {
@@ -425,6 +440,8 @@ import Surface
                 do {
                     if try await handle(event) {
                         await progress.stop()
+                        // Quit by the owner: nothing to resume.
+                        resume.clear()
                         return
                     }
                 } catch {

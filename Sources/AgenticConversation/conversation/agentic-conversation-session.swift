@@ -1639,6 +1639,31 @@ public actor AgenticConversationSession {
         return result
     }
 
+    /// Opens the host session now, and when its log already holds a
+    /// conversation, shows what was said in it. Restored turns are plain
+    /// text: their run cards and tool calls stay in the log
+    /// (`agentic log`). Returns how many messages came back.
+    @discardableResult
+    package func restore() async throws -> Int {
+        try await ensureServiceStarted()
+        let transcript = try await service.transcript(.init(baseSessionID))
+        let known = Set(snapshot.messages.map(\.id))
+        var restored = 0
+        for message in transcript.messages
+        where message.role == .user || message.role == .assistant {
+            let body = message.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !body.isEmpty, !known.contains(message.id) else { continue }
+            snapshot.messages.append(
+                .init(id: message.id, role: message.role, body: body)
+            )
+            restored += 1
+        }
+        guard restored > 0 else { return 0 }
+        nextOrdinal = transcript.messages.count(where: { $0.role == .user }) + 1
+        snapshot.activity = "restored \(restored) messages · tool calls are in the log"
+        return restored
+    }
+
     private func ensureServiceStarted() async throws {
         guard !serviceStarted else {
             return

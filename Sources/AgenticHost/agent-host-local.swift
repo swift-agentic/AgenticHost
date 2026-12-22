@@ -663,6 +663,16 @@ public extension AgentHost {
                     hub: stateHub
                 )
             )
+            // A session whose log already holds runs continues them: the
+            // model gets the history its last request had. An unreadable
+            // log refuses the start; an empty history under a used
+            // identifier would pass for the old conversation.
+            if let logs {
+                let conversation = try logs.conversation(session: sessionID.rawValue)
+                if !conversation.isEmpty {
+                    await state.restore(conversation)
+                }
+            }
             sessionsByID[sessionID] = state
             sessionServicesByID[sessionID] = sessionServices
             await state.applySettingsPaths()
@@ -1482,6 +1492,14 @@ package actor AgentHostLocalSessionState {
         activeTask = task
         admissionInProgress = false
         return try await run((task, runID))
+    }
+
+    /// Continues a logged conversation: its history, and run identifiers
+    /// after the ones the log already uses. Only before the first run.
+    func restore(_ conversation: Run.Log.Conversation) {
+        guard transcript.isEmpty, nextOrdinal == 1 else { return }
+        transcript = conversation.messages
+        nextOrdinal = conversation.turns + 1
     }
 
     func transcriptSnapshot() -> AgentHost.Transcript {
