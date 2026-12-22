@@ -105,6 +105,10 @@ public actor AgenticConversationSession {
     private var runInputs: [String: String]
     private var runOutputs: [String: String]
     private var settledRunIDs: Set<String>
+    /// Runs of this session that another view of it started. A serving host
+    /// tells every view about them; they are shown here as they go.
+    private var followedRunIDs: Set<String> = []
+    private var followedChanged = false
     private var pendingRunInput: String?
     private var pending_interruption: (mode: Run.Interruption.Mode, reason: String?)?
     private var stop_requested: Bool {
@@ -2291,11 +2295,63 @@ public actor AgenticConversationSession {
         stop_requested = false
     }
 
+    /// Whether a run another view started has changed what this one shows,
+    /// since the last call.
+    package func takeFollowedChange() -> Bool {
+        defer { followedChanged = false }
+        return followedChanged
+    }
+
+    /// A run of this session's own turns that this view did not submit.
+    private func isFollowed(
+        _ state: AgentRunStateSnapshot
+    ) -> Bool {
+        let runID = state.sessionID
+        if followedRunIDs.contains(runID) { return true }
+        let prefix = baseSessionID + "-turn-"
+        guard runID.hasPrefix(prefix),
+              Int(runID.dropFirst(prefix.count)) != nil,
+              runInputs[runID] == nil,
+              pendingRunInput == nil,
+              !settledRunIDs.contains(runID)
+        else { return false }
+        return true
+    }
+
     package func publish(
         _ state: AgentRunStateSnapshot
     ) async {
         // New handles may have appeared; the screen shows their values.
         reveal = await revealer.reveal(mode: revealMode)
+        let followed = isFollowed(state)
+        if followed {
+            followedChanged = true
+            // First sight: what the other view's owner asked.
+            if followedRunIDs.insert(state.sessionID).inserted,
+               let asked = state.state.messages.last(where: { $0.role == .user }),
+               !snapshot.messages.contains(where: { $0.id == asked.id }) {
+                let body = asked.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !body.isEmpty {
+                    snapshot.messages.append(.init(id: asked.id, role: .user, body: body))
+                }
+            }
+        }
+        defer {
+            // No submission of this view returns for a followed run: its
+            // terminal state settles it here.
+            if followed, state.phase == .completed || state.phase == .failed {
+                settledRunIDs.insert(state.sessionID)
+                if activeRunID == state.sessionID {
+                    liveRunState = nil
+                    liveAssistantText = nil
+                    activeRunID = nil
+                    activeRunTitle = nil
+                    snapshot.activity = state.phase == .failed
+                        ? "a run from another view failed"
+                        : "ready · last run came from another view"
+                }
+            }
+        }
         // Suspended runs are already in settledRunIDs; their later terminal
         // state must still invalidate the old approval or user-input controls.
         if state.phase == .interrupted {

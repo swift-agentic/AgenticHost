@@ -21,6 +21,7 @@ public enum AgenticTUIHostCommand<
             Help.self,
             Serve.self,
             Status.self,
+            Changes.self,
             AgenticHostCommand<Application>.Manifest.self,
             AgenticHostCommand<Application>.Bridge.self,
             AgenticHostCommand<Application>.MCPServe.self,
@@ -143,6 +144,51 @@ public enum AgenticTUIHostCommand<
                         + (session.interaction == nil ? "" : "  waiting on the owner")
                 )
             }
+        }
+    }
+
+    /// The file changes the serving host has staged or written and not yet
+    /// reviewed, per run: what a files view shows. As JSON, the whole review
+    /// with its diffs, for an editor to draw.
+    public enum Changes:
+        ParsedArgumentCommand
+    {
+        public typealias Options = HostOptions
+
+        public static var name: String {
+            "changes"
+        }
+
+        public static func run(
+            _ options: Options,
+            invocation: ParsedInvocation
+        ) async throws {
+            _ = invocation
+
+            let workspace = try AgenticRuntimeWorkspace.resolve(options.workspace)
+            let root = workspace
+                .root(identifier: workspace.defaultRootIdentifier ?? workspace.roots[0].id)
+                .map(\.rootPath)
+                ?? options.workspace.path
+            let host = try AgentHost.Remote(
+                path: AgentHost.SocketPath.path(
+                    home: AgentHomeLocator().resolveHome(),
+                    workspace: root
+                )
+            )
+            defer { host.close() }
+
+            let review = try await host.reviewCoordinatedMutations(
+                session: options.sessionID.map { AgentHost.Session.ID($0) },
+                includingPublished: true
+            )
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            guard let review else {
+                print("{\"origins\":[]}")
+                return
+            }
+            print(String(decoding: try encoder.encode(review), as: UTF8.self))
         }
     }
 

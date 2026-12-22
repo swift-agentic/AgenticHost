@@ -54,6 +54,7 @@ import Surface
     /// The sessions belong to a serving host: closing a view here must not
     /// stop what the host is running.
     private let attached: Bool
+    private var hostTick = 0
     private var conversations: [Conversation] = []
     private var view: View = .dashboard
     // Netrw-like listings: conversations by Agent, installed Agents by namespace.
@@ -785,7 +786,33 @@ import Surface
         return true
     }
 
+    /// Attached: the sessions the host holds that this console does not
+    /// show yet join the dashboard as closed views, about every two seconds.
+    private func adoptHostSessions() async {
+        guard attached else { return }
+        hostTick += 1
+        guard hostTick % 20 == 1,
+              let held = try? await service.sessions()
+        else { return }
+        for summary in held {
+            let id = summary.id.rawValue
+            // A retrospective is another session's review, not a conversation.
+            guard !conversations.contains(where: { $0.id == id }),
+                  !id.contains("-retro-"),
+                  let agent = summary.agent,
+                  (try? runtime.realizeAgent(identifiedBy: agent)) != nil
+            else { continue }
+            let shown = view
+            if (try? await create(agent: agent, sessionID: id)) != nil,
+               let index = conversations.firstIndex(where: { $0.id == id }) {
+                conversations[index].lifecycle = .archived
+            }
+            view = shown
+        }
+    }
+
     private func refreshConversations() async {
+        await adoptHostSessions()
         for index in conversations.indices {
             let work = conversations[index].work
             let state = await work.snapshot()
@@ -843,7 +870,8 @@ import Surface
                     }
                 }
             }
-            if state.isRunning || settled {
+            let followed = await conversations[index].session.takeFollowedChange()
+            if state.isRunning || settled || followed {
                 await conversations[index].session.refreshAgents()
                 conversations[index].control.update(
                     await conversations[index].session.presentationSnapshot()
@@ -1279,7 +1307,9 @@ extension AgenticWorkConsole {
                     mark = "◇"
                     headline = item.unreviewedChanges > 0
                         ? "archived · \(item.unreviewedChanges) written \(item.unreviewedChanges == 1 ? "change" : "changes") unreviewed · Enter reopens"
-                        : "archived · Enter reopens"
+                        : attached
+                            ? "held by the host · " + latest + " · Enter opens"
+                            : "archived · Enter reopens"
                     tone = .dim
                 }
                 return .init(
