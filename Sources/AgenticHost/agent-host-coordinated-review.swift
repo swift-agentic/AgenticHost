@@ -3,7 +3,7 @@ import Foundation
 import Writers
 
 public extension AgentHost {
-    struct CoordinatedMutationReview: Sendable, Identifiable {
+    struct CoordinatedMutationReview: Sendable, Codable, Identifiable {
         public let id: UUID
         /// The staged plan; nil when only written changes are under review.
         public let plan: StandardMutationPlan?
@@ -27,7 +27,7 @@ public extension AgentHost {
             self.origins = origins
         }
 
-        public struct Origin: Sendable, Hashable {
+        public struct Origin: Sendable, Codable, Hashable {
             public let submissionID: UUID
             /// The run that staged it, e.g. a delegated worker's run.
             public let runID: String?

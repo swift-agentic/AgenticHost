@@ -6,7 +6,7 @@ import AgenticRuntime
 public extension AgentHost {
     /// What `compact` did: the compaction recorded, or nil when nothing
     /// older was large enough to compact.
-    struct CompactionResult: Sendable, Hashable {
+    struct CompactionResult: Sendable, Codable, Hashable {
         public var compaction: ContextWindow.Compaction?
         public var outcome: String
     }

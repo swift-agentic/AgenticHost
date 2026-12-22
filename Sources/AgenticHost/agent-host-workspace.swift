@@ -10,7 +10,7 @@ import Workspace
 
 public extension AgentHost {
     /// One line the Host traced for the operator, in session order.
-    struct OperatorTraceEntry: Sendable, Hashable {
+    struct OperatorTraceEntry: Sendable, Codable, Hashable {
         public var index: Int
         public var kind: Run.Event.State.Kind
         public var summary: String
@@ -24,9 +24,9 @@ public extension AgentHost {
 
     /// A session's workspace as the operator sees it: the configured roots
     /// and every change made on top of them.
-    struct WorkspaceState: Sendable, Hashable {
-        public struct Root: Sendable, Hashable, Identifiable {
-            public enum Source: String, Sendable, Hashable {
+    struct WorkspaceState: Sendable, Codable, Hashable {
+        public struct Root: Sendable, Codable, Hashable, Identifiable {
+            public enum Source: String, Sendable, Codable, Hashable {
                 /// From the workspace configuration; cannot be removed here.
                 case configured
                 /// Added with `:path add`.
@@ -53,7 +53,7 @@ public extension AgentHost {
             public var asks: Bool = false
         }
 
-        public struct Restriction: Sendable, Hashable, Identifiable {
+        public struct Restriction: Sendable, Codable, Hashable, Identifiable {
             public var id: String
             public var pattern: String
         }
@@ -102,7 +102,7 @@ public extension AgentHost {
         }
     }
 
-    enum WorkspaceChange: Sendable, Hashable {
+    enum WorkspaceChange: Sendable, Codable, Hashable {
         /// A directory as a new root, for the session; or a single file,
         /// granted alone under a root at its directory.
         case add(path: String, capabilities: Set<WorkspaceCapability>)
@@ -123,7 +123,7 @@ public extension AgentHost {
         case changeDirectory(String?)
     }
 
-    struct WorkspaceChangeResult: Sendable, Hashable {
+    struct WorkspaceChangeResult: Sendable, Codable, Hashable {
         /// What changed, as recorded in the session log.
         public var outcome: String
         public var state: WorkspaceState

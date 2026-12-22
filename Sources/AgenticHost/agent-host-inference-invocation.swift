@@ -5,7 +5,7 @@ import Primitives
 public extension AgentHost {
     /// An installed Inference invoked directly by the owner, e.g. from the
     /// command bar; not a model-facing call.
-    struct InferenceInvocationRequest: Sendable {
+    struct InferenceInvocationRequest: Sendable, Codable {
         public var inference: InferenceIdentifier
         public var input: JSONValue
         /// The conversation it was invoked from, for its log.
@@ -22,7 +22,7 @@ public extension AgentHost {
         }
     }
 
-    struct InferenceInvocationResult: Sendable {
+    struct InferenceInvocationResult: Sendable, Codable {
         public var output: JSONValue
         public var record: InferenceExecutionRecord
     }
