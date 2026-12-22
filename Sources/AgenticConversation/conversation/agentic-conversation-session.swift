@@ -81,6 +81,8 @@ public actor AgenticConversationSession {
     package nonisolated let pathScopes: @Sendable () throws -> [String: PathScope]
     /// Read at each `:export`, so a changed `settings.frame` applies at once.
     package nonisolated let exports: @Sendable () throws -> AgenticSettings.Exports
+    /// Read at each submission, so a changed `settings.frame` applies to the next run.
+    package nonisolated let runs: @Sendable () throws -> AgenticSettings.Runs
     /// Text kept beside projected data; the interface running the session supplies it.
     private let textRendering: any AgenticConversationTextRendering
     private var requestedInterruption: Run.Interruption.Mode? {
@@ -144,6 +146,9 @@ public actor AgenticConversationSession {
         exports: @escaping @Sendable () throws -> AgenticSettings.Exports = {
             try AgentHomeLocator().resolveHome().settings().exports
         },
+        runs: @escaping @Sendable () throws -> AgenticSettings.Runs = {
+            try AgentHomeLocator().resolveHome().settings().runs
+        },
         notices: [String] = AgenticConversationSession.settingsNotices(
             AgentHomeLocator().resolveHome()
         ),
@@ -172,6 +177,7 @@ public actor AgenticConversationSession {
         self.workingDirectory = AgenticWorkingDirectory(workspace)
         self.pathScopes = pathScopes
         self.exports = exports
+        self.runs = runs
         self.textRendering = textRendering
         self.service = service
         self.baseSessionID = sessionID ?? UUID().uuidString
@@ -221,7 +227,9 @@ public actor AgenticConversationSession {
                 preferredProfile.capabilities.contains(.streaming)
                     ? .stream
                     : .buffered,
-            selectedAutonomyMode: .auto_observe,
+            // Unreadable settings start a conversation at the careful default.
+            selectedAutonomyMode: (try? runs().autonomy)
+                .flatMap { AutonomyMode(rawValue: $0.rawValue) } ?? .auto_observe,
             instructions: instructions,
             capabilityEntries: capabilities.catalogEntries.map { item in
                 let kind: AgenticConversationCapabilityEntry.Kind
@@ -491,7 +499,11 @@ public actor AgenticConversationSession {
                     availableCapabilities: available,
                     visibleCapabilities: visible,
                     configuration: .init(
-                        runLimits: .init(iterations: 12),
+                        runLimits: .init(
+                            // Unreadable settings must not block a run.
+                            iterations: (try? runs().iterations)
+                                ?? AgenticSettings.Runs.defaultIterations
+                        ),
                         contextMode: .dynamic,
                         contextPolicy: .conversation,
                         autonomyMode: submission.autonomyMode,

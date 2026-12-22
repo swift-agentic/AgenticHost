@@ -434,10 +434,10 @@ public struct AgenticConversationRunProjection {
                     summary: summary,
                     actions: [
                         .run_limit_continue(
-                            iterations: consumed + 4
+                            iterations: consumed + 20
                         ),
                         .run_limit_continue(
-                            iterations: consumed + 12
+                            iterations: consumed + 60
                         ),
                         .run_limit_unlimited,
                         .run_limit_stop,
