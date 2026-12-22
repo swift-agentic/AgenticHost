@@ -238,6 +238,19 @@ private extension AgentHost.Remote {
 }
 
 public extension AgentHost.Remote {
+    /// Tells the host what this connection shows, for the other views.
+    func present(
+        session: AgentHost.Session.ID?,
+        view: String
+    ) async throws {
+        try await perform(.present, Wire.Present(session: session, view: view))
+    }
+
+    /// What every connection to the host says it shows, this one included.
+    func presences() async throws -> [AgentHost.Presence] {
+        try await call(.presences, Wire.Nothing())
+    }
+
     func sessions() async throws -> [AgentHost.Session.Summary] {
         try await call(.sessions, Wire.Nothing())
     }

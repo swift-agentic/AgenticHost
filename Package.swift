@@ -312,6 +312,7 @@ let package = Package(
                 .product(name: "AgenticPresentation", package: "AgenticInterfaces"),
                 .product(name: "Workspace", package: "Workspace"),
                 .product(name: "Writers", package: "Writers"),
+                .product(name: "Readers", package: "Readers"),
                 .product(name: "IO", package: "IO"),
                 .product(name: "Primitives", package: "Primitives"),
                 .product(name: "Arguments", package: "Arguments"),

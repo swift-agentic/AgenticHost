@@ -41,6 +41,10 @@ enum AgentHostWire {
         case transcript = "host/transcript"
         case capabilities = "host/capabilities"
         case resolveModel = "host/resolveModel"
+        /// Not of `AgentHost.Service`: what this connection is showing.
+        case present = "host/present"
+        /// Not of `AgentHost.Service`: what every connection is showing.
+        case presences = "host/presences"
     }
 
     /// Server to client, for a subscription the client opened.
@@ -129,6 +133,13 @@ enum AgentHostWire {
         var failure: String?
     }
 
+    struct Present: Codable {
+        /// The session on screen; nil when the view shows none.
+        var session: AgentHost.Session.ID?
+        /// What kind of view it is: `chat`, `changes`, `activity`, `loa`, an editor.
+        var view: String
+    }
+
     struct ResolveModel: Codable {
         var agent: AgentIdentifier?
     }
@@ -150,6 +161,23 @@ enum AgentHostWire {
             type,
             from: JSONEncoder().encode(value ?? .object([:]))
         )
+    }
+}
+
+public extension AgentHost {
+    /// One attached view and the session it has on screen. Presence is the
+    /// views' own word about themselves: it grants and gates nothing.
+    struct Presence: Sendable, Codable, Hashable {
+        public var session: Session.ID?
+        public var view: String
+
+        public init(
+            session: Session.ID?,
+            view: String
+        ) {
+            self.session = session
+            self.view = view
+        }
     }
 }
 

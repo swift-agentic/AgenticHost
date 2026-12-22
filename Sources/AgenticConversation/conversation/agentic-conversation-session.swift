@@ -2323,7 +2323,22 @@ public actor AgenticConversationSession {
     ) async {
         // New handles may have appeared; the screen shows their values.
         reveal = await revealer.reveal(mode: revealMode)
-        let followed = isFollowed(state)
+        var followed = isFollowed(state)
+        // A run this view shows as waiting on the owner has moved on:
+        // another view answered it. From here it is followed like a run
+        // that view started.
+        if !followed,
+           settledRunIDs.contains(state.sessionID),
+           [.ready_for_model, .receiving_model_response, .processing_tool_calls]
+               .contains(state.phase),
+           snapshot.hostConsole.interruptions.contains(where: { $0.runID == state.sessionID })
+               || snapshot.pendingUserInput?.runID == state.sessionID {
+            markResumed(runID: state.sessionID)
+            clearPendingUserInput(runID: state.sessionID)
+            settledRunIDs.remove(state.sessionID)
+            followedRunIDs.insert(state.sessionID)
+            followed = true
+        }
         if followed {
             followedChanged = true
             // First sight: what the other view's owner asked.

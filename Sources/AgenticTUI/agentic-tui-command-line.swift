@@ -24,6 +24,7 @@ public extension Agentic {
                 AgenticTUIHostCommand<Application>.self,
                 AgenticConversationCommand<Application>.self,
                 AgenticWorkCommand<Application>.self,
+                AgenticViewCommand<Application>.self,
                 AgenticFrameModuleCommand<Application>.self,
                 AgenticSettingsModernizeCommand<Application>.self,
                 AgenticExampleCommand<Application>.self,

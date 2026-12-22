@@ -55,6 +55,8 @@ import Surface
     /// stop what the host is running.
     private let attached: Bool
     private var hostTick = 0
+    /// Attached: how many views each session has open, by the host's word.
+    private var viewCounts: [String: Int] = [:]
     private var conversations: [Conversation] = []
     private var view: View = .dashboard
     // Netrw-like listings: conversations by Agent, installed Agents by namespace.
@@ -794,6 +796,20 @@ import Surface
         guard hostTick % 20 == 1,
               let held = try? await service.sessions()
         else { return }
+        // What this console has on screen, and what the others have.
+        if let host = service as? AgentHost.Remote {
+            try? await host.present(
+                session: selectedSessionID.map { AgentHost.Session.ID($0) },
+                view: "chat"
+            )
+            if let presences = try? await host.presences() {
+                viewCounts = presences.reduce(into: [:]) { counts, presence in
+                    if let session = presence.session {
+                        counts[session.rawValue, default: 0] += 1
+                    }
+                }
+            }
+        }
         for summary in held {
             let id = summary.id.rawValue
             // A retrospective is another session's review, not a conversation.
@@ -1318,7 +1334,10 @@ extension AgenticWorkConsole {
                     number: number + 1,
                     mark: mark,
                     headline: headline,
-                    detail: "\(snapshot.messages.count) msgs · \(model)",
+                    detail: "\(snapshot.messages.count) msgs · \(model)"
+                        + (viewCounts[item.id].map {
+                            " · \($0) \($0 == 1 ? "view" : "views")"
+                        } ?? ""),
                     tone: tone
                 )
             }

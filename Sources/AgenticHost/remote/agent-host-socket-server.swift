@@ -15,6 +15,7 @@ public extension AgentHost {
     struct SocketServer: Sendable {
         public let service: any Service
         public let listener: JSONRPCUnixSocket.Listener
+        private let presences = Presences()
 
         public init(
             service: any Service,
@@ -32,7 +33,7 @@ public extension AgentHost {
                     do {
                         for try await connection in listener.connections() {
                             group.addTask {
-                                await Self.serve(connection, with: service)
+                                await Self.serve(connection, with: service, presences: presences)
                             }
                         }
                     } catch {
@@ -77,12 +78,36 @@ private extension AgentHost.SocketServer {
         }
     }
 
+    /// What each connection says it shows; gone with the connection.
+    actor Presences {
+        private var byConnection: [UUID: AgentHost.Presence] = [:]
+
+        func set(
+            _ presence: AgentHost.Presence,
+            for connection: UUID
+        ) {
+            byConnection[connection] = presence
+        }
+
+        func remove(
+            _ connection: UUID
+        ) {
+            byConnection.removeValue(forKey: connection)
+        }
+
+        var all: [AgentHost.Presence] {
+            Array(byConnection.values)
+        }
+    }
+
     static func serve(
         _ connection: JSONRPCUnixSocket.Connection,
-        with service: any AgentHost.Service
+        with service: any AgentHost.Service,
+        presences: Presences
     ) async {
         let peer = JSONRPCPeer(transport: connection)
         let subscriptions = Subscriptions()
+        let identity = UUID()
 
         try? await peer.run(
             requests: { request in
@@ -90,10 +115,13 @@ private extension AgentHost.SocketServer {
                     request,
                     service: service,
                     peer: peer,
-                    subscriptions: subscriptions
+                    subscriptions: subscriptions,
+                    presences: presences,
+                    identity: identity
                 )
             }
         )
+        await presences.remove(identity)
         await subscriptions.cancelAll()
         connection.close()
     }
@@ -112,7 +140,9 @@ private extension AgentHost.SocketServer {
         _ request: JSONRPCRequest,
         service: any AgentHost.Service,
         peer: JSONRPCPeer,
-        subscriptions: Subscriptions
+        subscriptions: Subscriptions,
+        presences: Presences,
+        identity: UUID
     ) async throws -> JSONValue {
         guard let method = Wire.Method(rawValue: request.method) else {
             throw JSONRPCError(code: -32601, message: "Unknown method '\(request.method)'.")
@@ -321,6 +351,17 @@ private extension AgentHost.SocketServer {
 
         case .capabilities:
             return try box(try await service.capabilities())
+
+        case .present:
+            let present = try arguments(Wire.Present.self)
+            await presences.set(
+                .init(session: present.session, view: present.view),
+                for: identity
+            )
+            return try box(nothing)
+
+        case .presences:
+            return try box(await presences.all)
 
         case .resolveModel:
             return try box(
