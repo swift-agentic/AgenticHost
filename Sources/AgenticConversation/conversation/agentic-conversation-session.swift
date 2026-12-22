@@ -2442,7 +2442,13 @@ public actor AgenticConversationSession {
             liveAssistantText = responseText
         }
 
+        // Before the model has written anything, what it is thinking is
+        // what there is to show; the answer replaces it when it starts.
+        let progress = state.partialResponse?.metadata ?? [:]
+        let thinking = progress[AgentStreamAccumulator.thinkingKey]?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let visibleBody = liveAssistantText
+            ?? thinking.flatMap { $0.isEmpty ? nil : "thinking…\n\n" + $0 }
             ?? state.failure?.message
         let projection = AgenticConversationRunProjection.project(
             state,
@@ -2502,6 +2508,14 @@ public actor AgenticConversationSession {
             snapshot.activity = Self.activityTitle(
                 for: state
             )
+            // A call being written says so, with how far it is.
+            if state.phase == .receiving_model_response {
+                if let call = progress[AgentStreamAccumulator.callKey] {
+                    snapshot.activity = "writing \(call)"
+                } else if liveAssistantText == nil, thinking?.isEmpty == false {
+                    snapshot.activity = "thinking"
+                }
+            }
         }
 
         if let stop = pending_interruption {
