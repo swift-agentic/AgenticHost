@@ -388,12 +388,21 @@ import Surface
         let reader = TerminalKeyReader()
         let progress = TerminalProgress(stream: stream)
         var progressActive = false
+        var status = AgenticProgramStatus(stream: stream)
+        var attended = false
+        defer { status.clear() }
         var renderer = TerminalFrameRenderer(stream: stream)
         while true {
             await refreshConversations()
             let currentlyActive = conversations.contains {
                 $0.lastWorkState?.isRunning == true
             }
+            status.update(
+                blocked: blockedStatus(),
+                running: currentlyActive,
+                settled: progressActive && !currentlyActive,
+                attended: attended
+            )
             if currentlyActive != progressActive {
                 progressActive = currentlyActive
                 if currentlyActive {
@@ -411,6 +420,7 @@ import Surface
                 timeoutMilliseconds: 100,
                 maximumCount: 128
             )
+            attended = !events.isEmpty
             for event in events {
                 do {
                     if try await handle(event) {
@@ -430,6 +440,20 @@ import Surface
                 }
             }
         }
+    }
+
+    /// What an open conversation waits on its owner for: a question first,
+    /// then an approval, a review or a run limit.
+    private func blockedStatus() -> AgenticProgramStatus.State? {
+        let open = conversations.filter { $0.lifecycle == .active }
+        if let input = open.lazy.compactMap(\.control.snapshot.pendingUserInput).first {
+            return .question(input.request.prompt)
+        }
+        if let interruption = open.lazy
+            .flatMap(\.control.snapshot.hostConsole.interruptions).first {
+            return .permission(interruption.title)
+        }
+        return nil
     }
 
     public func render(into frame: inout TerminalFrame, rows: Int, columns: Int) {
