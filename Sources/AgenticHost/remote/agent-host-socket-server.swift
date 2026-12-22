@@ -324,7 +324,8 @@ private extension AgentHost.SocketServer {
                 forward(
                     service.observeState(subscribe.session),
                     as: subscribe.subscription,
-                    to: peer
+                    to: peer,
+                    latestOnly: true
                 )
             )
             return try box(nothing)
@@ -406,37 +407,115 @@ private extension AgentHost.SocketServer {
         }
     }
 
-    /// Sends each element of `stream` to the client as a notification, then
+    /// What a stream last produced and how it ended, for a sender that may
+    /// be slower than the stream.
+    actor Latest<Element: Sendable> {
+        private var value: Element?
+        private var ended = false
+        private var failure: String?
+
+        func set(
+            _ element: Element
+        ) {
+            value = element
+        }
+
+        func end(
+            _ failure: String?
+        ) {
+            ended = true
+            self.failure = failure
+        }
+
+        /// The newest element not yet taken, and whether the stream is over.
+        func take() -> (element: Element?, ended: Bool, failure: String?) {
+            defer { value = nil }
+            return (value, ended, failure)
+        }
+    }
+
+    /// Sends the elements of `stream` to the client as notifications, then
     /// how the stream ended.
+    ///
+    /// `latestOnly` is for snapshots, where a newer element makes the older
+    /// ones worthless: while one is being sent, those that arrive replace
+    /// each other and only the newest goes out next. A run's state is the
+    /// whole conversation, produced at every token; sending each one would
+    /// bury the client.
     static func forward<Element: Encodable & Sendable>(
         _ stream: AsyncThrowingStream<Element, any Error>,
         as subscription: String,
-        to peer: JSONRPCPeer
+        to peer: JSONRPCPeer,
+        latestOnly: Bool = false
     ) -> Task<Void, Never> {
-        Task {
-            var failure: String?
-            do {
-                for try await element in stream {
-                    try await peer.notify(
-                        Wire.Notification.element.rawValue,
-                        params: Wire.value(
-                            Wire.Element(
-                                subscription: subscription,
-                                element: Wire.value(element)
-                            )
-                        )
-                    )
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                failure = error.localizedDescription
-            }
-            guard !Task.isCancelled else { return }
+        @Sendable func send(
+            _ element: Element
+        ) async throws {
+            try await peer.notify(
+                Wire.Notification.element.rawValue,
+                params: Wire.Element.params(
+                    subscription: subscription,
+                    payload: String(decoding: try JSONEncoder().encode(element), as: UTF8.self)
+                )
+            )
+        }
+        @Sendable func end(
+            _ failure: String?
+        ) async {
             try? await peer.notify(
                 Wire.Notification.end.rawValue,
                 params: Wire.value(Wire.End(subscription: subscription, failure: failure))
             )
+        }
+
+        guard latestOnly else {
+            return Task {
+                var failure: String?
+                do {
+                    for try await element in stream {
+                        try await send(element)
+                    }
+                } catch is CancellationError {
+                    return
+                } catch {
+                    failure = error.localizedDescription
+                }
+                guard !Task.isCancelled else { return }
+                await end(failure)
+            }
+        }
+
+        return Task {
+            let latest = Latest<Element>()
+            let reading = Task {
+                do {
+                    for try await element in stream {
+                        await latest.set(element)
+                    }
+                    await latest.end(nil)
+                } catch {
+                    await latest.end(error.localizedDescription)
+                }
+            }
+            defer { reading.cancel() }
+
+            while !Task.isCancelled {
+                let next = await latest.take()
+                if let element = next.element {
+                    do {
+                        try await send(element)
+                    } catch {
+                        return
+                    }
+                }
+                if next.ended {
+                    await end(next.failure)
+                    return
+                }
+                if next.element == nil {
+                    try? await Task.sleep(for: .milliseconds(40))
+                }
+            }
         }
     }
 }

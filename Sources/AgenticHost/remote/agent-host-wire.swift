@@ -129,9 +129,29 @@ enum AgentHostWire {
         var subscription: String
     }
 
-    struct Element: Codable {
-        var subscription: String
-        var element: JSONValue
+    /// A stream element travels as JSON text in `payload`: a run's state is
+    /// large and frequent, and text is encoded once and decoded once, where
+    /// a nested value would be rebuilt as a tree on both sides.
+    enum Element {
+        static func params(
+            subscription: String,
+            payload: String
+        ) -> JSONValue {
+            .object([
+                "subscription": .string(subscription),
+                "payload": .string(payload),
+            ])
+        }
+
+        static func read(
+            _ params: JSONValue?
+        ) -> (subscription: String, payload: String)? {
+            guard case .object(let fields)? = params,
+                  case .string(let subscription)? = fields["subscription"],
+                  case .string(let payload)? = fields["payload"]
+            else { return nil }
+            return (subscription, payload)
+        }
     }
 
     struct End: Codable {

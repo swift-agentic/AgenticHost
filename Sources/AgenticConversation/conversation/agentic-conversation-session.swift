@@ -509,7 +509,9 @@ public actor AgenticConversationSession {
                                 ?? AgenticSettings.Runs.defaultIterations
                         ),
                         contextMode: .dynamic,
-                        contextPolicy: .conversation,
+                        contextPolicy: .conversation(
+                            inputLimit: profile.profile?.limits.inputTokens
+                        ),
                         autonomyMode: submission.autonomyMode,
                         historyPersistenceMode: .checkpointmutation,
                         responseDelivery: snapshot.selectedResponseDelivery

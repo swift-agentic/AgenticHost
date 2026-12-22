@@ -85,7 +85,8 @@ private extension AgentHost.Remote {
     /// The open `observe` streams, by the subscription the client chose.
     actor Streams {
         struct Sink: Sendable {
-            let element: @Sendable (JSONValue) -> Void
+            /// One element, as the JSON text it travelled in.
+            let element: @Sendable (String) -> Void
             let end: @Sendable ((any Error)?) -> Void
         }
 
@@ -114,9 +115,8 @@ private extension AgentHost.Remote {
         ) {
             switch Wire.Notification(rawValue: notification.method) {
             case .element:
-                guard let element = try? Wire.decode(Wire.Element.self, from: notification.params)
-                else { return }
-                sinks[element.subscription]?.element(element.element)
+                guard let element = Wire.Element.read(notification.params) else { return }
+                sinks[element.subscription]?.element(element.payload)
 
             case .end:
                 guard let end = try? Wire.decode(Wire.End.self, from: notification.params)
@@ -203,8 +203,11 @@ private extension AgentHost.Remote {
             await streams.add(
                 subscription,
                 .init(
-                    element: { value in
-                        if let element = try? Wire.decode(Element.self, from: value) {
+                    element: { payload in
+                        if let element = try? JSONDecoder().decode(
+                            Element.self,
+                            from: Data(payload.utf8)
+                        ) {
                             continuation.yield(element)
                         }
                     },
