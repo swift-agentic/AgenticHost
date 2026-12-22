@@ -131,7 +131,7 @@ private extension AgentHost.SocketServer {
     static func box<Value: Codable>(
         _ value: Value?
     ) throws -> JSONValue {
-        try Wire.value(Wire.Box(value: value))
+        try Wire.Box.make(value)
     }
 
     static let nothing: Wire.Nothing? = nil

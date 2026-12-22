@@ -1697,26 +1697,40 @@ public actor AgenticConversationSession {
         let stream = service.observeState(
             sessionID
         )
+        // A run reports its whole state at every token and every step.
+        // Showing each one takes longer than they arrive in a burst, and
+        // whoever waits for this session (the console's key loop) waits
+        // behind them. Only the newest state of each run is worth showing:
+        // states that arrive while one is being shown replace each other.
+        let latest = LatestRunStates()
         stateObservation = Task { [weak self] in
-            do {
-                for try await state in stream {
-                    guard let self else {
-                        return
+            let reading = Task {
+                do {
+                    for try await state in stream {
+                        await latest.put(state)
                     }
-
-                    await self.publish(
-                        state
-                    )
+                    await latest.end(nil)
+                } catch {
+                    await latest.end(error)
                 }
-            } catch is CancellationError {
-            } catch {
-                guard let self else {
+            }
+            defer { reading.cancel() }
+
+            while !Task.isCancelled {
+                let next = await latest.take()
+                for state in next.states {
+                    guard let self else { return }
+                    await self.publish(state)
+                }
+                if next.ended {
+                    if let failure = next.failure, !(failure is CancellationError) {
+                        await self?.recordFailure(failure)
+                    }
                     return
                 }
-
-                await self.recordFailure(
-                    error
-                )
+                if next.states.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(30))
+                }
             }
         }
         serviceStarted = true
@@ -3238,5 +3252,38 @@ extension AgenticConversationSession {
             $0.hasSuffix(".") ? String($0.dropLast()) : $0
         }
         return "is not configured" + (message.map { ": \($0)" } ?? "")
+    }
+}
+
+/// The newest state of each run that has not been shown yet, in the order
+/// the runs first reported, and how the stream ended.
+private actor LatestRunStates {
+    private var order: [String] = []
+    private var states: [String: AgentRunStateSnapshot] = [:]
+    private var ended = false
+    private var failure: (any Error)?
+
+    func put(
+        _ state: AgentRunStateSnapshot
+    ) {
+        if states[state.sessionID] == nil {
+            order.append(state.sessionID)
+        }
+        states[state.sessionID] = state
+    }
+
+    func end(
+        _ failure: (any Error)?
+    ) {
+        ended = true
+        self.failure = failure
+    }
+
+    func take() -> (states: [AgentRunStateSnapshot], ended: Bool, failure: (any Error)?) {
+        defer {
+            order = []
+            states = [:]
+        }
+        return (order.compactMap { states[$0] }, ended, failure)
     }
 }

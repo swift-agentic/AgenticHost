@@ -164,10 +164,10 @@ private extension AgentHost.Remote {
         _ arguments: Arguments,
         as type: Value.Type = Value.self
     ) async throws -> Value? {
-        try Wire.decode(
-            Wire.Box<Value>.self,
+        try Wire.Box.read(
+            Value.self,
             from: try await send(method, arguments)
-        ).value
+        )
     }
 
     func call<Arguments: Encodable, Value: Codable>(

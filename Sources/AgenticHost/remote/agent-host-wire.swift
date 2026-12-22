@@ -61,10 +61,29 @@ enum AgentHostWire {
         case end = "host/end"
     }
 
-    /// A result. An absent `value` is nil, so optional results and results
-    /// of nothing need no top-level JSON null.
-    struct Box<Value: Codable>: Codable {
-        var value: Value?
+    /// A result travels as JSON text in `payload`, absent when there is no
+    /// value: a run's result holds the whole conversation, and text is
+    /// encoded once and decoded once where a nested value would be rebuilt
+    /// as a tree on both sides.
+    enum Box {
+        static func make<Value: Encodable>(
+            _ value: Value?
+        ) throws -> JSONValue {
+            guard let value else { return .object([:]) }
+            return .object([
+                "payload": .string(String(decoding: try JSONEncoder().encode(value), as: UTF8.self)),
+            ])
+        }
+
+        static func read<Value: Decodable>(
+            _ type: Value.Type,
+            from result: JSONValue
+        ) throws -> Value? {
+            guard case .object(let fields) = result,
+                  case .string(let payload)? = fields["payload"]
+            else { return nil }
+            return try JSONDecoder().decode(type, from: Data(payload.utf8))
+        }
     }
 
     struct Nothing: Codable {}
