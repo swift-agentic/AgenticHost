@@ -51,6 +51,9 @@ import Surface
     /// Live views for structured attachments, from the application.
     private let interactiveViews: (any AgenticInteractiveViewProviding)?
     private let keyConfiguration: AgenticConversationKeyConfiguration
+    /// The sessions belong to a serving host: closing a view here must not
+    /// stop what the host is running.
+    private let attached: Bool
     private var conversations: [Conversation] = []
     private var view: View = .dashboard
     // Netrw-like listings: conversations by Agent, installed Agents by namespace.
@@ -80,7 +83,8 @@ import Surface
         workspace: String,
         voiceInput: (any VoiceInputProvider)? = nil,
         interactiveViews: (any AgenticInteractiveViewProviding)? = nil,
-        keyConfiguration: AgenticConversationKeyConfiguration = .init()
+        keyConfiguration: AgenticConversationKeyConfiguration = .init(),
+        attached: Bool = false
     ) {
         self.runtime = runtime
         self.service = service
@@ -89,6 +93,7 @@ import Surface
         self.voiceInput = voiceInput
         self.interactiveViews = interactiveViews
         self.keyConfiguration = keyConfiguration
+        self.attached = attached
     }
 
     public var installedAgents: [AgentDefinition] {
@@ -203,6 +208,15 @@ import Surface
             throw Failure.unknownSession(id)
         }
         guard conversations[index].lifecycle == .active else { return }
+        // Attached, `:q` only closes this view: the host keeps the session
+        // and its run. Stopping a run is its own act (Ctrl-G).
+        if attached {
+            conversations[index].queuedSubmission = nil
+            conversations[index].lifecycle = .archived
+            if selectedSessionID == id { showDashboard() }
+            notice = "Closed the view of \(id); the host still holds it."
+            return
+        }
         let work = conversations[index].work
         let running = await work.snapshot().isRunning
         if running {
@@ -324,7 +338,8 @@ import Surface
             interactiveViews: Application.hostInteractiveViews,
             initialAgent: primary,
             initialSessionID: sessionID,
-            selectAgentOnEntry: startConversation && primary == nil
+            selectAgentOnEntry: startConversation && primary == nil,
+            attached: attach
         )
     }
 
@@ -391,7 +406,8 @@ import Surface
         interactiveViews: (any AgenticInteractiveViewProviding)? = nil,
         initialAgent: AgentIdentifier? = nil,
         initialSessionID: String? = nil,
-        selectAgentOnEntry: Bool = false
+        selectAgentOnEntry: Bool = false,
+        attached: Bool = false
     ) async throws {
         let console = Self(
             runtime: runtime,
@@ -399,7 +415,8 @@ import Surface
             capabilities: capabilities,
             workspace: workspace,
             voiceInput: voiceInput,
-            interactiveViews: interactiveViews
+            interactiveViews: interactiveViews,
+            attached: attached
         )
         if let initialAgent {
             try await console.create(agent: initialAgent, sessionID: initialSessionID)
@@ -407,6 +424,26 @@ import Surface
             console.showAgentPicker(initialSessionID: initialSessionID)
         }
         try await console.run()
+        // The terminal is the shell's again: say how to come back.
+        let commands = console.resumeCommands()
+        if !commands.isEmpty {
+            print(attached ? "The host still holds:" : "Continue with:")
+            for command in commands {
+                print("  " + command)
+            }
+        }
+    }
+
+    /// One command per conversation something was said in, to open it again.
+    public func resumeCommands() -> [String] {
+        conversations
+            .filter { !$0.control.snapshot.messages.isEmpty }
+            .map { conversation in
+                (["agentic", "conversation"]
+                    + (attached ? ["--attach"] : [])
+                    + ["--session", conversation.id, "--agent", conversation.agent.rawValue])
+                    .joined(separator: " ")
+            }
     }
 
     private func run() async throws {
