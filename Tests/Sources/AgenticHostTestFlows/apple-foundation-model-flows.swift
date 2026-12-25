@@ -832,7 +832,7 @@ enum AgenticRuntimeGatewayFlowTesting {
         )
 
         guard let response = result.response else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: "live query",
                 message: "run completed without a response",
                 actual: String(

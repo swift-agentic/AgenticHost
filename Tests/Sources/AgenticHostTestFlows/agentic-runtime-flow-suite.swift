@@ -1,11 +1,9 @@
 import TestFlows
 import AgenticIO
 
-enum AgenticRuntimeFlowSuite: TestFlowRegistry {
-    static let title = "AgenticRuntime flow tests"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum AgenticRuntimeFlowSuite {
+    static let suite = TestSuite("agentic-runtime", title: "AgenticRuntime flow tests", tests: [
+        Test(
             "interaction-contract",
             tags: [
                 "agentic-runtime",
@@ -20,7 +18,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "tool-host-invocation",
             tags: [
                 "agentic-host",
@@ -32,7 +30,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
 
             return []
         },
-        // TestFlow(
+        // Test(
         //     "application-realization",
         //     tags: [
         //         "agentic-runtime",
@@ -43,7 +41,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
         //     try await AgenticRuntimeFlowTesting
         //         .runApplicationRealization()
         // },
-        TestFlow(
+        Test(
             "application-tool-presentation",
             tags: [
                 "agentic-runtime",
@@ -55,7 +53,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeFlowTesting
                 .runToolPresentationRealization()
         },
-        TestFlow(
+        Test(
             "host-voice-input-provider",
             tags: [
                 "agentic-host",
@@ -68,20 +66,20 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeFlowTesting
                 .runVoiceInputProvider()
         },
-        TestFlow(
+        Test(
             "command-shell-parser",
             tags: ["agentic-command-line", "shell", "headless"]
         ) {
             try AgenticRunShellFlowTesting.run()
             return []
         },
-        TestFlow(
+        Test(
             "host-session-services",
             tags: ["agentic-host", "session", "services", "dependency-injection"]
         ) {
             try await AgenticHostSessionServicesFlow.run()
         },
-        TestFlow(
+        Test(
             "host-parity",
             tags: [
                 "agentic-runtime",
@@ -92,7 +90,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeFlowTesting
                 .runHostParity()
         },
-        TestFlow(
+        Test(
             "host-program-invocation",
             tags: [
                 "agentic-host",
@@ -106,14 +104,14 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeFlowTesting
                 .runHostProgramInvocation()
         },
-        TestFlow(
+        Test(
             "host-program-coordinated-mutations",
             tags: ["agentic-host", "program", "mutations", "coordinated"]
         ) {
             try await AgenticRuntimeFlowTesting
                 .runCoordinatedProgramMutations()
         },
-        TestFlow(
+        Test(
             "workspace-selection-ingress",
             tags: [
                 "agentic-runtime",
@@ -126,7 +124,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeFlowTesting
                 .runWorkspaceSelectionIngress()
         },
-        TestFlow(
+        Test(
             "workspace-resource-resolution",
             tags: [
                 "agentic-runtime",
@@ -138,7 +136,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeFlowTesting
                 .runWorkspaceResourceResolution()
         },
-        TestFlow(
+        Test(
             "host-output-documents",
             tags: [
                 "agentic-runtime",
@@ -151,7 +149,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostProjectionFlowTesting
                 .runOutputDocuments()
         },
-        TestFlow(
+        Test(
             "host-delegated-approval-documents",
             tags: [
                 "agentic-runtime",
@@ -163,7 +161,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostProjectionFlowTesting
                 .runDelegatedApprovalDocuments()
         },
-        TestFlow(
+        Test(
             "host-delegation-tree",
             tags: [
                 "agentic-runtime",
@@ -175,7 +173,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostProjectionFlowTesting
                 .runDelegationTree()
         },
-        TestFlow(
+        Test(
             "host-suspension-state-projection",
             tags: [
                 "agentic-runtime",
@@ -189,7 +187,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostProjectionFlowTesting
                 .runSuspensionStateProjection()
         },
-        TestFlow(
+        Test(
             "host-empty-output-documents",
             tags: [
                 "agentic-runtime",
@@ -203,7 +201,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostProjectionFlowTesting
                 .runEmptyOutputDocuments()
         },
-        TestFlow(
+        Test(
             "host-ready-documents",
             tags: [
                 "agentic-runtime",
@@ -217,7 +215,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimePendingDocumentFlowTesting
                 .runReadyDocuments()
         },
-        TestFlow(
+        Test(
             "host-authored-timeline",
             tags: [
                 "agentic-runtime",
@@ -231,7 +229,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostAuthoredTimelineFlowTesting
                 .runPausedFutureStepProjection()
         },
-        TestFlow(
+        Test(
             "host-authored-branch-timeline",
             tags: [
                 "agentic-runtime",
@@ -246,7 +244,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try AgenticRuntimeHostAuthoredTimelineFlowTesting
                 .runActivatedFailureBranchProjection()
         },
-        TestFlow(
+        Test(
             "host-authored-resume",
             tags: [
                 "agentic-runtime",
@@ -260,7 +258,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeHostAuthoredResumeFlowTesting
                 .runResumeNextAuthoredOperation()
         },
-        TestFlow(
+        Test(
             "host-review-boundary",
             tags: [
                 "agentic-runtime",
@@ -276,7 +274,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimePendingDocumentFlowTesting
                 .runReviewBoundary()
         },
-        TestFlow(
+        Test(
             "host-status-diagnostics",
             tags: [
                 "agentic-runtime",
@@ -289,7 +287,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeHostStatusFlowTesting
                 .runPersistentFailureStatus()
         },
-        TestFlow(
+        Test(
             "host-run-copy",
             tags: [
                 "agentic-runtime",
@@ -304,7 +302,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeHostRunCopyFlowTesting
                 .runRetainedInputAndBridgeOutput()
         },
-        TestFlow(
+        Test(
             "tool-plan-deferred-pause",
             tags: [
                 "agentic-runtime",
@@ -318,7 +316,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolPlanFlowTesting
                 .runDeferredPause()
         },
-        TestFlow(
+        Test(
             "tool-plan-single-step-resolution-policy",
             tags: [
                 "agentic-runtime",
@@ -332,7 +330,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolPlanFlowTesting
                 .runSingleStepResolutionPolicy()
         },
-        TestFlow(
+        Test(
             "tool-plan-recovery-retry",
             tags: [
                 "agentic-runtime",
@@ -345,7 +343,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolPlanFlowTesting
                 .runRecoveryThenRetry()
         },
-        TestFlow(
+        Test(
             "tool-plan-recovery-skip",
             tags: [
                 "agentic-runtime",
@@ -358,7 +356,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolPlanFlowTesting
                 .runRecoveryThenSkip()
         },
-        TestFlow(
+        Test(
             "tool-plan-recovery-hierarchy",
             tags: [
                 "agentic-runtime",
@@ -371,28 +369,28 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolPlanFlowTesting
                 .runRecoveryHierarchyAndGating()
         },
-        TestFlow(
+        Test(
             "adapter-stream-supported",
             tags: ["agentic-runtime", "adapter", "stream", "offline"]
         ) {
             try await AgenticRuntimeGatewayFlowTesting
                 .runGatewayStreamSupported()
         },
-        TestFlow(
+        Test(
             "adapter-tool-loop",
             tags: ["agentic-runtime", "adapter", "tool-use", "stream", "offline"]
         ) {
             try await AgenticRuntimeGatewayFlowTesting
                 .runGatewayToolLoop()
         },
-        TestFlow(
+        Test(
             "adapter-scratchpad-tool",
             tags: ["agentic-runtime", "adapter", "tool-use", "scratchpad", "offline"]
         ) {
             try await AgenticRuntimeGatewayFlowTesting
                 .runGatewayScratchpadTool()
         },
-        TestFlow(
+        Test(
             "adapter-scratchpad-read-write-loop",
             tags: ["agentic-runtime", "adapter", "tool-use", "scratchpad", "loop", "offline"]
         ) {
@@ -402,7 +400,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
 
 
 
-        TestFlow(
+        Test(
             "native-tool-invocation-lifecycle",
             tags: [
                 "agentic-runtime",
@@ -417,7 +415,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeFlowTesting
                 .runNativeToolInvocationLifecycle()
         },
-        TestFlow(
+        Test(
             "tool-exposure-resolver",
             tags: [
                 "agentic-runtime",
@@ -432,7 +430,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolExposureFlowTesting
                 .runResolverSemantics()
         },
-        TestFlow(
+        Test(
             "tool-exposure-runtime-explicit",
             tags: [
                 "agentic-runtime",
@@ -445,7 +443,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolExposureFlowTesting
                 .runExplicitEnforcement()
         },
-        TestFlow(
+        Test(
             "tool-exposure-runtime-visible-discovery",
             tags: [
                 "agentic-runtime",
@@ -458,7 +456,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolExposureFlowTesting
                 .runVisibleDiscovery()
         },
-        TestFlow(
+        Test(
             "tool-exposure-runtime-obligatory-discovery",
             tags: [
                 "agentic-runtime",
@@ -471,7 +469,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolExposureFlowTesting
                 .runObligatoryDiscovery()
         },
-        TestFlow(
+        Test(
             "tool-exposure-runtime-approval-resume",
             tags: [
                 "agentic-runtime",
@@ -486,19 +484,19 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeToolExposureFlowTesting
                 .runApprovalResumePersistence()
         },
-        TestFlow(
+        Test(
             "conversation-snapshot-stream",
             tags: ["agentic-runtime", "conversation"]
         ) {
             try await AgenticRuntimeConversationFlowTesting.runSnapshotStream()
         },
-        TestFlow(
+        Test(
             "conversation-runtime-session",
             tags: ["agentic-runtime", "conversation", "agent-runner", "tool-use", "host-console", "discovery"]
         ) {
             try await AgenticRuntimeConversationFlowTesting.run()
         },
-        TestFlow(
+        Test(
             "conversation-program-invocation",
             tags: [
                 "agentic-host",
@@ -511,7 +509,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeConversationFlowTesting
                 .runProgramInvocation()
         },
-        TestFlow(
+        Test(
             "conversation-program-approval-resume",
             tags: [
                 "agentic-host",
@@ -526,14 +524,14 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeConversationFlowTesting
                 .runProgramApprovalResume()
         },
-        TestFlow(
+        Test(
             "conversation-queued-submissions",
             tags: ["agentic-host", "conversation", "queue", "interrupt"]
         ) {
             try await AgenticRuntimeConversationFlowTesting
                 .runQueuedSubmissions()
         },
-        TestFlow(
+        Test(
             "conversation-runtime-user-input-resume",
             tags: [
                 "agentic-host",
@@ -547,7 +545,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeConversationFlowTesting
                 .runOrdinaryUserInputResume()
         },
-        TestFlow(
+        Test(
             "conversation-program-user-input-resume",
             tags: [
                 "agentic-host",
@@ -563,7 +561,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeConversationFlowTesting
                 .runProgramUserInputResume()
         },
-        TestFlow(
+        Test(
             "conversation-runtime-recovered-tool-error",
             tags: [
                 "agentic-runtime",
@@ -579,7 +577,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeConversationFlowTesting
                 .runRecoveredToolErrorProjection()
         },
-        TestFlow(
+        Test(
             "conversation-runtime-failed-run",
             tags: [
                 "agentic-runtime",
@@ -594,7 +592,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticRuntimeConversationFlowTesting
                 .runFailureObservability()
         },
-        TestFlow(
+        Test(
             "conversation-runtime-live-state",
             tags: [
                 "agentic-runtime",
@@ -612,43 +610,43 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
 
 
 
-        TestFlow(
+        Test(
             "agent-host-local-coordinated-session-ownership",
             tags: ["agentic-host", "mutation", "coordination", "session", "participant"]
         ) {
             try await AgentHostLocalFlowTesting.runCoordinatedSessionOwnership()
         },
-        TestFlow(
+        Test(
             "agent-host-local-coordinated-publication-units",
             tags: ["agentic-host", "mutation", "coordination", "publication", "log"]
         ) {
             try await AgentHostLocalFlowTesting.runCoordinatedPublicationUnits()
         },
-        TestFlow(
+        Test(
             "agent-host-local-workspace-commands",
             tags: ["agentic-host", "workspace", "operator", "log"]
         ) {
             try await AgentHostLocalFlowTesting.runWorkspaceCommands()
         },
-        TestFlow(
+        Test(
             "agent-host-local-ask-access",
             tags: ["agentic-host", "workspace", "ask", "interaction"]
         ) {
             try await AgentHostLocalFlowTesting.runAskAccess()
         },
-        TestFlow(
+        Test(
             "agent-host-local-direct-inference",
             tags: ["agentic-host", "inference", "adapters", "operator"]
         ) {
             try await AgentHostLocalFlowTesting.runDirectInference()
         },
-        TestFlow(
+        Test(
             "agent-host-local-immediate-mutation-policy",
             tags: ["agentic-host", "mutation", "immediate", "session"]
         ) {
             try await AgentHostLocalFlowTesting.runImmediateMutationPolicy()
         },
-        TestFlow(
+        Test(
             "agent-host-local-service",
             tags: [
                 "agentic-host",
@@ -662,7 +660,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runService()
         },
-        TestFlow(
+        Test(
             "agent-host-local-primary-agent-defaults",
             tags: [
                 "agentic-host",
@@ -676,7 +674,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runPrimaryAgentDefaults()
         },
-        TestFlow(
+        Test(
             "agent-host-local-selected-agent-sessions",
             tags: [
                 "agentic-host", "agent", "session", "selection",
@@ -685,19 +683,19 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
         ) {
             try await AgentHostLocalFlowTesting.runSelectedAgentSessions()
         },
-        TestFlow(
+        Test(
             "agent-host-interruption-settles-active-tool",
             tags: ["agentic-host", "interruption", "tool", "settlement", "concurrency"]
         ) {
             try await AgentHostLocalFlowTesting.runUrgentInterruptionSettlesActiveTool()
         },
-        TestFlow(
+        Test(
             "agent-host-interruption-settles-direct-program",
             tags: ["agentic-host", "interruption", "program", "settlement"]
         ) {
             try await AgentHostLocalFlowTesting.runUrgentInterruptionSettlesDirectProgram()
         },
-        TestFlow(
+        Test(
             "agent-host-conversation-work-ownership",
             tags: [
                 "agentic-host", "conversation", "work", "concurrency",
@@ -706,25 +704,25 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
         ) {
             try await AgentHostLocalFlowTesting.runConversationWorkOwnership()
         },
-        TestFlow(
+        Test(
             "agentic-work-console-sessions",
             tags: ["agentic-host", "work", "conversation", "concurrency", "selection"]
         ) {
             try await AgentHostLocalFlowTesting.runWorkConsoleSessions()
         },
-        TestFlow(
+        Test(
             "conversation-reveal",
             tags: ["agentic-host", "conversation", "sensitivity"]
         ) {
             try await AgentHostLocalFlowTesting.runConversationReveal()
         },
-        TestFlow(
+        Test(
             "conversation-change-projection",
             tags: ["agentic-host", "context", "conversation"]
         ) {
             try await AgentHostLocalFlowTesting.runConversationChangeProjection()
         },
-        TestFlow(
+        Test(
             "agent-host-local-semantic-model-selection",
             tags: [
                 "agentic-host",
@@ -739,7 +737,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runSemanticModelSelection()
         },
-        TestFlow(
+        Test(
             "agent-host-local-approval-resume",
             tags: [
                 "agentic-host",
@@ -754,7 +752,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runApprovalResume()
         },
-        TestFlow(
+        Test(
             "agent-host-local-conversation-definitions",
             tags: [
                 "agentic-host",
@@ -767,7 +765,7 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runConversationDefinitions()
         },
-        TestFlow(
+        Test(
             "agent-host-local-reviewing-session",
             tags: [
                 "agentic-host",
@@ -779,19 +777,19 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runReviewingSession()
         },
-        TestFlow(
+        Test(
             "agent-host-local-supersede-approval",
             tags: ["agentic-host", "supersession", "approval", "regression"]
         ) {
             try await AgentHostLocalFlowTesting.runSuspendedApprovalSupersession()
         },
-        TestFlow(
+        Test(
             "agent-host-local-exclusive-admission",
             tags: ["agentic-host", "submission", "concurrency", "regression"]
         ) {
             try await AgentHostLocalFlowTesting.runConcurrentSubmissionAdmission()
         },
-        TestFlow(
+        Test(
             "agent-host-local-workspace-access-activation",
             tags: [
                 "agentic-host",
@@ -807,5 +805,5 @@ enum AgenticRuntimeFlowSuite: TestFlowRegistry {
             try await AgentHostLocalFlowTesting
                 .runWorkspaceAccessActivation()
         },
-    ]
+    ])
 }

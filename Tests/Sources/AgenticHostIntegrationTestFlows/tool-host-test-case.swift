@@ -865,8 +865,8 @@ private extension ToolHostTestCase {
 
 private func toolHostAssertionFailure(
     _ message: String
-) -> TestFlowAssertionFailure {
-    TestFlowAssertionFailure(
+) -> TestAssertionFailure {
+    TestAssertionFailure(
         label: "tool host",
         message: message
     )
